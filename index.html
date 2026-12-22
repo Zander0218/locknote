@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>LockNote — Voice to Lock Screen Wallpaper</title>
+  <title>LockNote</title>
   <meta name="description" content="Turn voice dictation into clean, clock-safe iPhone and Android Lock Screen reminder wallpapers." />
-  <meta name="theme-color" content="#0d0f12" media="(prefers-color-scheme: dark)" />
-  <meta name="theme-color" content="#f5f4f0" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="LockNote" />
   <link rel="manifest" href="./manifest.json" />
@@ -15,479 +16,1406 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <style>
     :root {
-      --bg: #f5f4f0;
+      --bg: #f2f2f7;
       --surface: #ffffff;
-      --surface-2: #eceae3;
-      --border: rgba(20, 20, 22, 0.12);
-      --text: #141518;
-      --muted: #5d6068;
-      --primary: #111827;
+      --surface-elevated: rgba(255, 255, 255, 0.86);
+      --fill: rgba(118, 118, 128, 0.12);
+      --fill-strong: rgba(118, 118, 128, 0.2);
+      --border: rgba(60, 60, 67, 0.11);
+      --text: #000000;
+      --muted: #6e6e73;
+      --primary: #111113;
       --primary-fg: #ffffff;
-      --success: #15803d;
-      --warning: #b45309;
-      --danger: #dc2626;
-      --radius: 16px;
+      --tint: #007aff;
+      --success: #248a3d;
+      --warning: #b25000;
+      --danger: #d70015;
+      --glow-opacity: 0.22;
+      --bezel-bg: #1c1c1e;
+      --bezel-ring: rgba(255, 255, 255, 0.28);
+      --shadow-phone: 0 28px 60px -18px rgba(0, 0, 0, 0.34), 0 8px 20px -8px rgba(0, 0, 0, 0.14);
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
+      --shadow-float: 0 14px 36px -10px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
       color-scheme: light;
     }
+
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #0d0f12;
-        --surface: #16191f;
-        --surface-2: #22262f;
-        --border: rgba(255, 255, 255, 0.12);
-        --text: #f4f4f5;
-        --muted: #9ca3af;
-        --primary: #f4f4f5;
-        --primary-fg: #0d0f12;
-        --success: #4ade80;
-        --warning: #fbbf24;
-        --danger: #f87171;
+        --bg: #000000;
+        --surface: #1c1c1e;
+        --surface-elevated: rgba(28, 28, 30, 0.82);
+        --fill: rgba(118, 118, 128, 0.24);
+        --fill-strong: rgba(118, 118, 128, 0.34);
+        --border: rgba(255, 255, 255, 0.1);
+        --text: #ffffff;
+        --muted: #8e8e93;
+        --primary: #ffffff;
+        --primary-fg: #000000;
+        --tint: #0a84ff;
+        --success: #30d158;
+        --warning: #ff9f0a;
+        --danger: #ff453a;
+        --glow-opacity: 0.36;
+        --bezel-bg: #242426;
+        --bezel-ring: rgba(255, 255, 255, 0.16);
+        --shadow-phone: 0 32px 72px -18px rgba(0, 0, 0, 0.82), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+        --shadow-card: none;
+        --shadow-float: 0 18px 42px -10px rgba(0, 0, 0, 0.72), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
         color-scheme: dark;
       }
     }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
+
+    html, body {
       margin: 0;
       padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
       font-size: 14px;
-      line-height: 1.45;
+      line-height: 1.4;
       -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
     }
-    button, select, input, textarea { font: inherit; color: inherit; }
-    .container {
-      max-width: 1000px;
+
+    button, select, input, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+      background: var(--surface-elevated);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border-bottom: 0.5px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(155deg, #1f2937, #090b10);
+      box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.2), 0 2px 6px rgba(0, 0, 0, 0.16);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: none;
+      background: var(--fill);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      transition: transform 0.16s var(--ease), background 0.16s var(--ease);
+    }
+
+    .icon-pill:hover { background: var(--fill-strong); }
+    .icon-pill:active { transform: scale(0.95); }
+
+    /* App Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      max-width: 1240px;
       margin: 0 auto;
-      padding: calc(14px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));
     }
-    @media (min-width: 640px) {
-      .container { padding-bottom: 32px; }
+
+    @media (min-width: 920px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1fr) 416px;
+        min-height: calc(100dvh - 55px);
+        max-width: none;
+      }
     }
-    .header {
+
+    /* Stage (Left / Top Hero) */
+    .stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px 14px;
+      overflow: hidden;
+    }
+
+    @media (min-width: 920px) {
+      .stage {
+        position: sticky;
+        top: 55px;
+        height: calc(100dvh - 55px);
+        padding: 24px 32px;
+        border-right: 0.5px solid var(--border);
+      }
+    }
+
+    .stage-glow {
+      position: absolute;
+      width: min(520px, 95vw);
+      height: min(520px, 95vw);
+      border-radius: 50%;
+      filter: blur(76px);
+      opacity: var(--glow-opacity);
+      pointer-events: none;
+      transition: background 0.55s var(--ease);
+      z-index: 0;
+    }
+
+    .phone-wrap {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* Titanium iPhone Frame */
+    .phone-shell {
+      position: relative;
+      width: min(232px, 62vw);
+      padding: 8px;
+      border-radius: 40px;
+      background: linear-gradient(155deg, rgba(255,255,255,0.22), rgba(255,255,255,0.04) 40%, rgba(0,0,0,0.28)), var(--bezel-bg);
+      box-shadow: var(--shadow-phone), inset 0 0 0 1px var(--bezel-ring);
+      transition: transform 0.35s var(--ease);
+    }
+
+    @media (min-width: 420px) {
+      .phone-shell { width: 256px; border-radius: 44px; padding: 9px; }
+    }
+
+    @media (min-width: 920px) {
+      .phone-shell { width: clamp(276px, 34vh, 332px); border-radius: 48px; padding: 10px; }
+    }
+
+    .phone-screen {
+      overflow: hidden;
+      border-radius: 32px;
+      background: #000;
+    }
+
+    @media (min-width: 420px) { .phone-screen { border-radius: 35px; } }
+    @media (min-width: 920px) { .phone-screen { border-radius: 39px; } }
+
+    #previewCanvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* Subtle floating pills under the phone */
+    .stage-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--surface-elevated);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      box-shadow: var(--shadow-card), inset 0 0 0 0.5px var(--border);
+    }
+
+    .stage-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s var(--ease), color 0.18s var(--ease);
+    }
+
+    .stage-chip[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12), 0 0 0 0.5px var(--border);
+    }
+
+    .stage-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+      padding: 0 8px 0 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+      flex-shrink: 0;
+    }
+    .status-dot.warn { background: var(--warning); }
+
+    .desktop-cta {
+      display: none;
+      gap: 10px;
+      width: 100%;
+      max-width: 300px;
+      margin-top: 2px;
+    }
+
+    @media (min-width: 920px) {
+      .desktop-cta { display: flex; }
+    }
+
+    /* Inspector Panel (Right / Below Hero) */
+    .inspector {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 4px 16px calc(108px + env(safe-area-inset-bottom));
+    }
+
+    @media (min-width: 920px) {
+      .inspector {
+        padding: 20px 22px 36px;
+        background: var(--bg);
+      }
+    }
+
+    /* Composer Card (Google/Apple Message Bar feel) */
+    .composer {
+      background: var(--surface);
+      border-radius: 22px;
+      padding: 12px;
+      box-shadow: var(--shadow-card), inset 0 0 0 0.5px var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .composer-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .mic-fab {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: none;
+      background: var(--primary);
+      color: var(--primary-fg);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+      transition: transform 0.18s var(--ease), background 0.18s var(--ease);
+    }
+
+    .mic-fab:active { transform: scale(0.92); }
+    .mic-fab.listening {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .pulse-ring {
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 2px solid var(--danger);
+      opacity: 0;
+      pointer-events: none;
+      animation: micPulse 1.3s var(--ease) infinite;
+    }
+    .mic-fab.listening .pulse-ring { opacity: 1; }
+
+    @keyframes micPulse {
+      0% { transform: scale(0.92); opacity: 0.8; }
+      100% { transform: scale(1.42); opacity: 0; }
+    }
+
+    #noteInput {
+      flex: 1;
+      min-width: 0;
+      min-height: 48px;
+      max-height: 120px;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      padding: 4px 2px;
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: -0.015em;
+      line-height: 1.35;
+      color: var(--text);
+    }
+    #noteInput::placeholder { color: var(--muted); font-weight: 400; }
+
+    .clear-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: var(--fill);
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      margin-top: 4px;
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .composer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 0.5px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .composer-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .lang-pill {
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: none;
+      background: var(--fill);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      outline: none;
+    }
+
+    .mini-switch-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Sample Pills */
+    .samples {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 0 2px;
+    }
+    .samples::-webkit-scrollbar { display: none; }
+
+    .sample-pill {
+      flex-shrink: 0;
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: none;
+      background: var(--fill);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s var(--ease), color 0.15s var(--ease);
+    }
+    .sample-pill:hover { background: var(--fill-strong); color: var(--text); }
+
+    /* iOS Segmented Control */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+      padding: 3px;
+      border-radius: 14px;
+      background: var(--fill);
+    }
+
+    .seg-btn {
+      height: 32px;
+      border: none;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: background 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+
+    .seg-btn[data-active="true"] {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.11), 0 0 0 0.5px var(--border);
+    }
+
+    .badge-count {
+      min-width: 17px;
+      height: 17px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--fill-strong);
+      font-size: 11px;
+      line-height: 17px;
+      font-weight: 600;
+    }
+
+    /* Inset Grouped Panels (Apple Settings Aesthetic) */
+    .tray {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: fadeSlide 0.22s var(--ease);
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-label {
+      margin: 0 0 6px 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .group {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-card), inset 0 0 0 0.5px var(--border);
+    }
+
+    .group-rows {
+      background: var(--surface);
+      border-radius: 18px;
+      box-shadow: var(--shadow-card), inset 0 0 0 0.5px var(--border);
+      overflow: hidden;
+    }
+
+    .row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 18px;
+      min-height: 46px;
+      padding: 10px 14px;
+      border-bottom: 0.5px solid var(--border);
     }
-    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
-    .brand-icon {
-      width: 38px; height: 38px; border-radius: 12px;
-      background: var(--primary); color: var(--primary-fg);
-      display: grid; place-items: center; flex-shrink: 0;
+    .row:last-child { border-bottom: none; }
+
+    .row-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 14px;
+      border-bottom: 0.5px solid var(--border);
     }
-    .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
-    .brand p { margin: 0; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-      padding: 9px 14px; border-radius: 12px; border: 1px solid var(--border);
-      background: var(--surface); font-size: 13px; font-weight: 600; cursor: pointer;
-      transition: transform 0.12s ease, opacity 0.12s ease;
+    .row-stack:last-child { border-bottom: none; }
+
+    .row-label {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text);
     }
-    .btn:active { transform: scale(0.98); }
-    .btn-primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
-    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 10px; }
-    .grid-main { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
-    @media (min-width: 900px) {
-      .grid-main { grid-template-columns: 360px 1fr; }
-      .preview-col { position: sticky; top: 18px; }
+
+    .row-val {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
     }
-    .preview-col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-    .preview-toggles, .preview-meta {
-      width: 100%; max-width: 295px; display: flex; justify-content: space-between;
-      align-items: center; font-size: 12px; color: var(--muted);
+
+    .row select {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 500;
+      text-align: right;
+      cursor: pointer;
+      outline: none;
+      max-width: 64%;
     }
-    .preview-toggles label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
-    .phone-frame {
-      width: 256px; border-radius: 40px; padding: 9px; background: var(--surface-2);
-      box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.42), 0 0 0 1px var(--border);
+
+    /* Apple-style Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 38px;
+      height: 22px;
+      flex-shrink: 0;
     }
-    @media (min-width: 640px) { .phone-frame { width: 288px; } }
-    #previewCanvas { width: 100%; display: block; border-radius: 31px; }
-    .desktop-actions { display: none; width: 100%; max-width: 295px; gap: 8px; padding-top: 4px; }
-    @media (min-width: 640px) { .desktop-actions { display: flex; } }
-    .controls-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-    .card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 14px;
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: var(--fill-strong);
+      transition: background 0.2s var(--ease);
     }
-    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .card-head h2 { margin: 0; font-size: 14px; font-weight: 700; }
-    select, textarea, input[type="color"] {
-      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
-      padding: 8px 10px; font-size: 13px;
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+      transition: transform 0.22s var(--ease);
     }
-    textarea { width: 100%; resize: none; min-height: 78px; line-height: 1.4; }
-    textarea:focus, select:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
-    input[type="range"] { width: 100%; accent-color: var(--primary); }
-    input[type="color"] { width: 100%; height: 38px; padding: 2px; cursor: pointer; }
-    .dictate-row { display: flex; gap: 10px; align-items: stretch; }
-    .mic-wrap { position: relative; flex-shrink: 0; }
-    .mic-btn {
-      position: relative; width: 66px; height: 100%; min-height: 78px;
-      border-radius: 15px; border: none; background: var(--primary); color: var(--primary-fg);
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-      font-size: 12px; font-weight: 600; cursor: pointer;
+    .switch input:checked + .switch-track { background: var(--success); }
+    .switch input:checked + .switch-track::after { transform: translateX(16px); }
+
+    /* Mini Wallpaper Gallery Swatches */
+    .wallpaper-gallery {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
     }
-    .mic-btn.listening { background: var(--danger); color: #fff; }
-    .pulse-ring {
-      position: absolute; inset: 0; border-radius: 15px; background: var(--danger);
-      pointer-events: none; animation: pulseRing 1.3s ease-out infinite;
+
+    .wp-card {
+      position: relative;
+      aspect-ratio: 9 / 15;
+      border-radius: 14px;
+      border: none;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      box-shadow: inset 0 0 0 0.5px rgba(128, 128, 128, 0.22), 0 2px 6px rgba(0, 0, 0, 0.08);
+      transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
     }
-    @keyframes pulseRing {
-      0% { transform: scale(0.95); opacity: 0.7; }
-      75% { transform: scale(1.24); opacity: 0; }
-      100% { transform: scale(1.24); opacity: 0; }
+    .wp-card:active { transform: scale(0.95); }
+    .wp-card.active {
+      box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--tint), 0 6px 16px rgba(0, 0, 0, 0.16);
     }
-    .row-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
-    .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .chip {
-      padding: 4px 10px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--bg); font-size: 12px; cursor: pointer; white-space: nowrap;
+    .wp-mini-clock {
+      width: 44%;
+      height: 4px;
+      border-radius: 99px;
+      opacity: 0.45;
+      margin-top: 4px;
     }
-    .chip.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
-    .sample-strip { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-    .sample-btn {
-      flex-shrink: 0; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border);
-      background: var(--bg); font-size: 12px; cursor: pointer;
+    .wp-mini-note {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
     }
-    .tabs { display: flex; gap: 4px; overflow-x: auto; }
-    .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    @media (min-width: 640px) { .swatches { grid-template-columns: repeat(8, 1fr); } }
-    .swatch {
-      height: 40px; border-radius: 11px; border: 1px solid var(--border);
-      font-size: 12px; font-weight: 700; cursor: pointer;
+    .wp-mini-line {
+      height: 4px;
+      border-radius: 99px;
     }
-    .swatch.active { outline: 2px solid var(--primary); outline-offset: 2px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
-    @media (min-width: 520px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
-    .grid-3 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    @media (min-width: 520px) { .grid-3 { grid-template-columns: repeat(3, 1fr); } }
-    .field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
-    .field-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; color: var(--text); }
-    .font-card {
-      padding: 10px; border-radius: 12px; border: 1px solid var(--border);
-      background: var(--bg); text-align: left; cursor: pointer;
+    .wp-mini-pill {
+      width: 48%;
+      height: 5px;
+      border-radius: 99px;
+      margin-top: 2px;
+      opacity: 0.92;
     }
-    .font-card.active { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
-    .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
-    .upload-btn {
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--border);
-      background: var(--bg); font-size: 12px; font-weight: 600; cursor: pointer;
+    .wp-mini-name {
+      font-size: 10.5px;
+      font-weight: 600;
+      opacity: 0.78;
+      letter-spacing: -0.01em;
     }
-    .history-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 8px 11px; border-radius: 11px; border: 1px solid var(--border); background: var(--bg);
+
+    /* Color Dots */
+    .color-dots {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
-    .history-item button.load {
-      background: none; border: none; text-align: left; flex: 1; min-width: 0;
-      font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+    .color-dot-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
     }
-    .history-item button.del {
-      background: none; border: none; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; padding: 0 4px;
+    .color-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      overflow: hidden;
+      box-shadow: 0 0 0 1px var(--border), inset 0 0 0 1px rgba(0,0,0,0.06);
     }
-    .mobile-bar {
-      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-      display: flex; gap: 8px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
-      background: var(--surface); border-top: 1px solid var(--border);
+    .color-dot::-webkit-color-swatch-wrapper { padding: 0; }
+    .color-dot::-webkit-color-swatch { border: none; border-radius: 50%; }
+
+    /* Font Picker Grid */
+    .font-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
     }
-    @media (min-width: 640px) { .mobile-bar { display: none; } }
-    .modal-backdrop {
-      position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.72);
-      display: flex; align-items: center; justify-content: center; padding: 16px;
+    .font-tile {
+      border: none;
+      border-radius: 14px;
+      background: var(--fill);
+      padding: 12px 8px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: background 0.16s var(--ease), box-shadow 0.16s var(--ease), transform 0.14s var(--ease);
     }
-    .modal {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
-      max-width: 400px; width: 100%; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    .font-tile:active { transform: scale(0.96); }
+    .font-tile.active {
+      background: var(--surface);
+      box-shadow: 0 0 0 2px var(--tint), 0 4px 12px rgba(0, 0, 0, 0.08);
     }
-    .modal h3 { margin: 0; font-size: 16px; }
-    .modal img { width: 186px; margin: 0 auto; border-radius: 18px; border: 1px solid var(--border); }
-    .steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
-    .steps li { display: flex; gap: 10px; }
-    .step-num {
-      width: 22px; height: 22px; border-radius: 50%; background: var(--primary); color: var(--primary-fg);
-      display: grid; place-items: center; font-size: 12px; font-weight: 700; flex-shrink: 0; margin-top: 1px;
+    .font-sample {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.15;
     }
+    .font-name {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    /* Compact Segmented Mini-bars */
+    .mini-seg {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 10px;
+      background: var(--fill);
+    }
+    .mini-seg button {
+      border: none;
+      background: transparent;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.16s var(--ease), color 0.16s var(--ease);
+    }
+    .mini-seg button.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+
+    /* Custom Apple/Material Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 28px;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 999px;
+      background: var(--fill-strong);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      margin-top: -9px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+      transition: transform 0.12s var(--ease);
+    }
+    input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
+
+    /* Photo Upload Row Button */
+    .link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: none;
+      background: transparent;
+      color: var(--tint);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    /* History List */
+    .history-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .history-row:last-child { border-bottom: none; }
+    .history-load {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      text-align: left;
+      font-size: 13.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      padding: 0;
+    }
+    .history-del {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: var(--fill);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 48px;
+      padding: 0 20px;
+      border-radius: 999px;
+      border: none;
+      background: var(--primary);
+      color: var(--primary-fg);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      cursor: pointer;
+      transition: transform 0.16s var(--ease), opacity 0.16s var(--ease);
+    }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 48px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: none;
+      background: var(--fill);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.16s var(--ease), background 0.16s var(--ease);
+    }
+    .btn-secondary:active { transform: scale(0.97); }
+
+    /* Mobile Floating Pill Dock */
+    .floating-dock {
+      position: fixed;
+      left: 50%;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: min(360px, calc(100vw - 28px));
+      padding: 7px;
+      border-radius: 999px;
+      background: var(--surface-elevated);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      box-shadow: var(--shadow-float);
+    }
+
+    @media (min-width: 920px) {
+      .floating-dock { display: none; }
+    }
+
+    .floating-dock .btn-primary { height: 44px; font-size: 14.5px; }
+    .floating-dock .dock-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: var(--fill);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    /* Sheets / Modals (iOS Bottom Sheet on mobile, centered card on desktop) */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+      animation: fadeIn 0.18s ease;
+    }
+    @media (min-width: 600px) {
+      .sheet-backdrop { align-items: center; padding: 20px; }
+    }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .sheet {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border-radius: 28px 28px 0 0;
+      padding: 10px 20px calc(22px + env(safe-area-inset-bottom));
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: slideUp 0.26s var(--ease);
+    }
+    @media (min-width: 600px) {
+      .sheet { border-radius: 28px; padding: 18px 22px 22px; }
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(28px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .grabber {
+      width: 36px;
+      height: 5px;
+      border-radius: 99px;
+      background: var(--fill-strong);
+      margin: 0 auto 2px;
+    }
+    @media (min-width: 600px) { .grabber { display: none; } }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sheet-head h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .sheet-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: var(--fill);
+      color: var(--muted);
+      font-size: 17px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    #exportImage {
+      width: 178px;
+      margin: 0 auto;
+      border-radius: 22px;
+      box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.35), 0 0 0 0.5px var(--border);
+      -webkit-touch-callout: default;
+    }
+
+    .sheet-note {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    .steps li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .step-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: var(--primary-fg);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* Toast */
     .toast {
-      position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
-      z-index: 60; padding: 8px 16px; border-radius: 999px; font-size: 12px; font-weight: 600;
-      background: var(--text); color: var(--bg); box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+      position: fixed;
+      top: calc(64px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--text);
+      color: var(--bg);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+      pointer-events: none;
     }
+
     .hidden { display: none !important; }
-    .status-ok { color: var(--success); font-weight: 600; }
-    .status-warn { color: var(--warning); font-weight: 600; }
-    .muted { color: var(--muted); font-size: 12px; margin: 0; }
-    .divider { border-top: 1px solid var(--border); padding-top: 12px; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header class="header">
-      <div class="brand">
-        <div class="brand-icon" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="6" y="2" width="12" height="20" rx="3"></rect>
-            <path d="M9 11h6"></path>
-            <path d="M9 14h4"></path>
-          </svg>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+          <rect x="6" y="2.5" width="12" height="19" rx="3.2" stroke="#f5f3ee" stroke-width="2"></rect>
+          <rect x="9" y="10.2" width="6" height="1.9" rx="0.95" fill="#38bdf8"></rect>
+          <rect x="9" y="13.6" width="4.4" height="1.9" rx="0.95" fill="#f5f3ee"></rect>
+        </svg>
+      </div>
+      <h1>LockNote</h1>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="openShortcutBtn" type="button" class="icon-pill">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M13.5 2 4 13.5h6.5L9.5 22 20 10.5h-6.5L13.5 2Z"></path>
+        </svg>
+        Auto-Set
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+
+    <!-- Hero Preview Stage -->
+    <section class="stage">
+      <div id="stageGlow" class="stage-glow"></div>
+
+      <div class="phone-wrap">
+        <div class="phone-shell">
+          <div class="phone-screen">
+            <canvas id="previewCanvas"></canvas>
+          </div>
         </div>
-        <div style="min-width:0">
-          <h1>LockNote</h1>
-          <p>Dictate a reminder → clock-safe lock screen wallpaper</p>
+
+        <div class="stage-bar">
+          <button id="toggleClockBtn" type="button" class="stage-chip" aria-pressed="true">Clock</button>
+          <button id="toggleSafeBtn" type="button" class="stage-chip" aria-pressed="false">Bounds</button>
+          <div class="stage-meta">
+            <span id="statusDot" class="status-dot"></span>
+            <span id="resolutionReadout">1179×2556</span>
+          </div>
+        </div>
+
+        <div class="desktop-cta">
+          <button id="saveBtnDesktop" type="button" class="btn-primary">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path>
+            </svg>
+            Save Wallpaper
+          </button>
+          <button id="shareBtnDesktop" type="button" class="btn-secondary" style="width:48px;padding:0" aria-label="Share wallpaper">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"></path>
+              <polyline points="16 6 12 2 8 6"></polyline>
+              <line x1="12" y1="2" x2="12" y2="15"></line>
+            </svg>
+          </button>
         </div>
       </div>
-      <button id="openShortcutBtn" type="button" class="btn btn-sm">⚡ 1-Tap Auto-Set</button>
-    </header>
+    </section>
 
-    <main class="grid-main">
-      <!-- Live Phone Preview -->
-      <section class="preview-col">
-        <div class="preview-toggles">
-          <label><input id="showClockOverlay" type="checkbox" checked /> iPhone Clock</label>
-          <label><input id="showSafeZones" type="checkbox" /> Safe Zones</label>
-        </div>
-        <div class="phone-frame">
-          <canvas id="previewCanvas"></canvas>
-        </div>
-        <div class="preview-meta">
-          <span id="resolutionReadout" class="mono">1179 × 2556 px</span>
-          <span id="safeZoneStatus" class="status-ok">Clock-safe</span>
-        </div>
-        <div class="desktop-actions">
-          <button id="saveBtnDesktop" type="button" class="btn btn-primary" style="flex:1">Save Wallpaper</button>
-          <button id="shareBtnDesktop" type="button" class="btn" title="Share / Shortcut">Share</button>
-        </div>
-      </section>
+    <!-- Studio Controls Inspector -->
+    <section class="inspector">
 
-      <!-- Controls -->
-      <section class="controls-col">
-        <!-- 1. Dictate / Message -->
-        <div class="card">
-          <div class="card-head">
-            <h2>1. Dictate or Type Note</h2>
-            <select id="speechLang" aria-label="Dictation language" style="padding:5px 8px;font-size:12px">
-              <option value="en-US">English (US)</option>
-              <option value="zh-TW">繁體中文 (台灣)</option>
-              <option value="zh-CN">简体中文</option>
+      <!-- Dictate & Message Composer -->
+      <div class="composer">
+        <div class="composer-row">
+          <button id="micBtn" type="button" class="mic-fab" aria-label="Dictate reminder">
+            <span class="pulse-ring"></span>
+            <svg id="micIcon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" y1="19" x2="12" y2="22"></line>
+            </svg>
+          </button>
+          <textarea id="noteInput" rows="2" placeholder="Tap mic and say your reminder…"></textarea>
+          <button id="clearNoteBtn" type="button" class="clear-btn" aria-label="Clear note">×</button>
+        </div>
+
+        <div class="composer-footer">
+          <div class="composer-meta">
+            <select id="speechLang" class="lang-pill" aria-label="Dictation language">
+              <option value="en-US">EN</option>
+              <option value="zh-TW">繁中</option>
+              <option value="zh-CN">简中</option>
               <option value="ja-JP">日本語</option>
+            </select>
+            <span id="speechStatus" style="font-size:12px;color:var(--muted)"></span>
+          </div>
+
+          <label class="mini-switch-label">
+            Smart Time
+            <span class="switch">
+              <input id="smartCleanup" type="checkbox" checked />
+              <span class="switch-track"></span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Quick Sample Pills -->
+      <div class="samples">
+        <button type="button" class="sample-pill" data-sample="Remember to hand in the papers tomorrow at noon">Papers tomorrow noon</button>
+        <button type="button" class="sample-pill" data-sample="Remind me to buy milk and eggs at 6:30 PM">Groceries 6:30 PM</button>
+        <button type="button" class="sample-pill" data-sample="記得明天中午交報告">記得明天中午交報告</button>
+      </div>
+
+      <!-- Segmented Navigation -->
+      <div class="segmented" role="tablist">
+        <button type="button" role="tab" class="seg-btn" data-tab="style" data-active="true">Style</button>
+        <button type="button" role="tab" class="seg-btn" data-tab="type" data-active="false">Font</button>
+        <button type="button" role="tab" class="seg-btn" data-tab="screen" data-active="false">Fit</button>
+        <button type="button" role="tab" class="seg-btn" data-tab="history" data-active="false">Recent <span id="historyCount" class="badge-count hidden">0</span></button>
+      </div>
+
+      <!-- Tray: Style -->
+      <div id="tab-style" class="tray">
+        <div>
+          <p class="section-label">Wallpaper Gallery</p>
+          <div class="group">
+            <div id="themeSwatches" class="wallpaper-gallery"></div>
+          </div>
+        </div>
+
+        <div class="group-rows">
+          <div class="row">
+            <span class="row-label">Custom Colors</span>
+            <div class="color-dots">
+              <label class="color-dot-wrap" title="Background color">
+                <input id="bgColorPicker" type="color" class="color-dot" value="#15181c" />
+                BG
+              </label>
+              <label class="color-dot-wrap" title="Text color">
+                <input id="textColorPicker" type="color" class="color-dot" value="#f5f3ee" />
+                Text
+              </label>
+              <label class="color-dot-wrap" title="Accent / time color">
+                <input id="accentColorPicker" type="color" class="color-dot" value="#38bdf8" />
+                Accent
+              </label>
+            </div>
+          </div>
+
+          <div class="row">
+            <span class="row-label">Photo Background</span>
+            <div style="display:flex;align-items:center;gap:12px">
+              <button id="removeBgPhotoBtn" type="button" class="link-btn hidden" style="color:var(--danger)">Remove</button>
+              <label class="link-btn">
+                Choose Photo
+                <input id="bgPhotoInput" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div id="photoDimRow" class="row-stack hidden">
+            <div style="display:flex;justify-content:space-between">
+              <span class="row-label">Photo Dim</span>
+              <span id="photoDimVal" class="row-val">45%</span>
+            </div>
+            <input id="photoDim" type="range" min="0" max="85" value="45" />
+          </div>
+
+          <div class="row">
+            <span class="row-label">Card Backing</span>
+            <select id="cardStyle">
+              <option value="none">None</option>
+              <option value="glass">Frosted Glass</option>
+              <option value="solid">Pinned Note</option>
+              <option value="border">Outline</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tray: Font -->
+      <div id="tab-type" class="tray hidden">
+        <div>
+          <p class="section-label">Typography</p>
+          <div id="fontGrid" class="font-grid"></div>
+        </div>
+
+        <div class="group-rows">
+          <div class="row-stack">
+            <div style="display:flex;justify-content:space-between">
+              <span class="row-label">Word Size</span>
+              <span id="fontSizeVal" class="row-val">88 pt</span>
+            </div>
+            <input id="fontSize" type="range" min="40" max="148" value="88" />
+          </div>
+
+          <div class="row-stack">
+            <div style="display:flex;justify-content:space-between">
+              <span class="row-label">Line Spacing</span>
+              <span id="lineHeightVal" class="row-val">1.28×</span>
+            </div>
+            <input id="lineHeight" type="range" min="105" max="175" value="128" />
+          </div>
+
+          <div class="row">
+            <span class="row-label">Alignment</span>
+            <div class="mini-seg" style="width:170px">
+              <button type="button" data-align="left" class="align-btn">Left</button>
+              <button type="button" data-align="center" class="align-btn">Center</button>
+              <button type="button" data-align="right" class="align-btn">Right</button>
+            </div>
+          </div>
+
+          <div class="row">
+            <span class="row-label">Weight</span>
+            <select id="fontWeight">
+              <option value="500">Medium</option>
+              <option value="600">Semibold</option>
+              <option value="700" selected>Bold</option>
+              <option value="800">Heavy</option>
             </select>
           </div>
 
-          <div class="dictate-row">
-            <div class="mic-wrap">
-              <span id="micPulse" class="pulse-ring hidden"></span>
-              <button id="micBtn" type="button" class="mic-btn">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-                  <line x1="12" y1="19" x2="12" y2="23"></line>
-                  <line x1="8" y1="23" x2="16" y2="23"></line>
-                </svg>
-                <span id="micLabel">Speak</span>
-              </button>
-            </div>
-            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
-              <textarea id="noteInput" placeholder="Say: Remember to hand in the papers tomorrow at noon…"></textarea>
-              <div class="row-wrap">
-                <label style="display:inline-flex;align-items:center;gap:6px;color:var(--muted);cursor:pointer">
-                  <input id="smartCleanup" type="checkbox" checked />
-                  Smart-clean &amp; highlight time
-                </label>
-                <span id="speechStatus" class="muted"></span>
-              </div>
-            </div>
-          </div>
-
-          <div class="row-wrap divider">
-            <div class="chips">
-              <span class="muted">Header:</span>
-              <button type="button" data-header="REMINDER" class="chip header-chip">REMINDER</button>
-              <button type="button" data-header="TODAY" class="chip header-chip">TODAY</button>
-              <button type="button" data-header="DATE" class="chip header-chip">Date</button>
-              <button type="button" data-header="" class="chip header-chip">None</button>
-            </div>
-            <button id="clearNoteBtn" type="button" style="background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer">Clear</button>
-          </div>
-
-          <div class="sample-strip">
-            <span class="muted" style="flex-shrink:0">Try:</span>
-            <button type="button" data-sample="Remember to hand in the papers tomorrow at noon" class="sample-btn">Papers tomorrow at noon</button>
-            <button type="button" data-sample="Remind me to buy milk and eggs after work at 6:30 PM" class="sample-btn">Groceries 6:30 PM</button>
-            <button type="button" data-sample="記得明天中午交報告" class="sample-btn">記得明天中午交報告</button>
-          </div>
-        </div>
-
-        <!-- 2. Style & Fit -->
-        <div class="card">
-          <div class="card-head">
-            <h2>2. Customize Look &amp; Fit</h2>
-            <div class="tabs" role="tablist">
-              <button type="button" role="tab" data-tab="style" class="chip tab-btn active">Colors</button>
-              <button type="button" role="tab" data-tab="type" class="chip tab-btn">Font &amp; Size</button>
-              <button type="button" role="tab" data-tab="screen" class="chip tab-btn">Phone &amp; Fit</button>
-            </div>
-          </div>
-
-          <!-- Colors -->
-          <div id="tab-style" style="display:flex;flex-direction:column;gap:14px">
-            <div>
-              <div class="field-head" style="margin-bottom:8px">
-                <span>Theme Preset</span>
-                <button id="removeBgPhotoBtn" type="button" class="hidden" style="background:none;border:none;color:var(--danger);font-size:12px;cursor:pointer">Remove photo</button>
-              </div>
-              <div id="themeSwatches" class="swatches"></div>
-            </div>
-
-            <div class="grid-3">
-              <label class="field">Background<input id="bgColorPicker" type="color" value="#15181c" /></label>
-              <label class="field">Text<input id="textColorPicker" type="color" value="#f5f3ee" /></label>
-              <label class="field">Time / Accent<input id="accentColorPicker" type="color" value="#38bdf8" /></label>
-            </div>
-
-            <div class="grid-2">
-              <label class="upload-btn">
-                Use Own Photo Background
-                <input id="bgPhotoInput" type="file" accept="image/*" class="hidden" />
-              </label>
-              <label class="field">
-                Note Card Style
-                <select id="cardStyle">
-                  <option value="none">Clean Text (No box)</option>
-                  <option value="glass">Frosted Card (Great on photos)</option>
-                  <option value="solid">Pinned Note Card</option>
-                  <option value="border">Minimal Outline</option>
-                </select>
-              </label>
-            </div>
-
-            <div id="photoDimRow" class="hidden field">
-              <div class="field-head"><span>Photo Dim Overlay</span><span id="photoDimVal" class="mono">45%</span></div>
-              <input id="photoDim" type="range" min="0" max="85" value="45" />
-            </div>
-          </div>
-
-          <!-- Font & Size -->
-          <div id="tab-type" class="hidden" style="display:flex;flex-direction:column;gap:14px">
-            <div>
-              <div class="field-head" style="margin-bottom:8px"><span>Font Family</span></div>
-              <div id="fontGrid" class="grid-3"></div>
-            </div>
-            <div class="grid-2">
-              <div class="field">
-                <div class="field-head"><span>Word Size</span><span id="fontSizeVal" class="mono">88 px</span></div>
-                <input id="fontSize" type="range" min="40" max="148" value="88" />
-              </div>
-              <div class="field">
-                <div class="field-head"><span>Line Spacing</span><span id="lineHeightVal" class="mono">1.28×</span></div>
-                <input id="lineHeight" type="range" min="105" max="175" value="128" />
-              </div>
-            </div>
-            <div class="grid-2">
-              <div class="field">
-                <span>Alignment</span>
-                <div class="seg">
-                  <button type="button" data-align="left" class="chip align-btn">Left</button>
-                  <button type="button" data-align="center" class="chip align-btn">Center</button>
-                  <button type="button" data-align="right" class="chip align-btn">Right</button>
-                </div>
-              </div>
-              <label class="field">
-                Font Weight
-                <select id="fontWeight">
-                  <option value="500">Medium (500)</option>
-                  <option value="600">Semibold (600)</option>
-                  <option value="700" selected>Bold (700)</option>
-                  <option value="800">Extra Bold (800)</option>
-                </select>
-              </label>
-            </div>
-          </div>
-
-          <!-- Phone & Fit -->
-          <div id="tab-screen" class="hidden" style="display:flex;flex-direction:column;gap:14px">
-            <label class="field">
-              Phone Screen Size
-              <select id="devicePreset">
-                <option value="1179x2556">iPhone 14 Pro / 15 / 15 Pro / 16 (1179 × 2556)</option>
-                <option value="1206x2622">iPhone 16 Pro / 17 (1206 × 2622)</option>
-                <option value="1290x2796">iPhone 14/15 Pro Max / 15/16 Plus (1290 × 2796)</option>
-                <option value="1320x2868">iPhone 16 Pro Max / 17 Pro Max (1320 × 2868)</option>
-                <option value="1080x2340">iPhone Mini (1080 × 2340)</option>
-                <option value="1080x2400">Standard Android 20:9 (1080 × 2400)</option>
-              </select>
-            </label>
-            <p class="muted">Matches native phone aspect ratio so iOS won't crop or blur the top edge behind the clock.</p>
-            <div class="field">
-              <div class="field-head"><span>Vertical Position (safe zone)</span><span id="yPosVal" class="mono">52%</span></div>
-              <input id="yPos" type="range" min="36" max="76" value="52" />
-              <div class="seg" style="margin-top:4px">
-                <button type="button" data-ypos="40" class="chip ypos-btn">Below Clock</button>
-                <button type="button" data-ypos="54" class="chip ypos-btn">Center</button>
-                <button type="button" data-ypos="70" class="chip ypos-btn">Lower</button>
-              </div>
-            </div>
-            <div class="field">
-              <div class="field-head"><span>Side Margin</span><span id="padXVal" class="mono">10%</span></div>
-              <input id="padX" type="range" min="6" max="18" value="10" />
+          <div class="row-stack">
+            <span class="row-label">Header Label</span>
+            <div class="mini-seg">
+              <button type="button" data-header="REMINDER" class="header-chip">Reminder</button>
+              <button type="button" data-header="TODAY" class="header-chip">Today</button>
+              <button type="button" data-header="DATE" class="header-chip">Date</button>
+              <button type="button" data-header="" class="header-chip">None</button>
             </div>
           </div>
         </div>
-
-        <!-- History -->
-        <div id="historySection" class="card hidden">
-          <div class="card-head">
-            <h2>Recent Saved Notes</h2>
-            <button id="clearHistoryBtn" type="button" style="background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer">Clear all</button>
-          </div>
-          <div id="historyList" style="display:flex;flex-direction:column;gap:6px"></div>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <!-- Mobile Sticky Bar -->
-  <div class="mobile-bar">
-    <button id="saveBtnMobile" type="button" class="btn btn-primary" style="flex:1">Save Wallpaper</button>
-    <button id="shareBtnMobile" type="button" class="btn">Share</button>
-  </div>
-
-  <!-- Export Modal -->
-  <div id="exportModal" class="modal-backdrop hidden">
-    <div class="modal" style="text-align:center">
-      <div class="card-head">
-        <h3>Wallpaper Ready</h3>
-        <button id="closeExportModal" type="button" class="btn btn-sm">Close</button>
       </div>
-      <img id="exportImage" alt="Generated Lock Screen Wallpaper" style="-webkit-touch-callout:default" />
-      <p class="muted"><strong>iPhone:</strong> Tap <strong>Share / Save to Photos</strong> below (or <strong>press &amp; hold</strong> the image → <strong>Add to Photos</strong>). Pick your <em>Set LockNote</em> Shortcut in the Share Sheet to auto-set the wallpaper in 1 tap.</p>
-      <button id="modalShareBtn" type="button" class="btn btn-primary">Share / Save to Photos</button>
+
+      <!-- Tray: Screen & Fit -->
+      <div id="tab-screen" class="tray hidden">
+        <div class="group-rows">
+          <div class="row">
+            <span class="row-label">Phone Model</span>
+            <select id="devicePreset">
+              <option value="1179x2556">iPhone 14 Pro / 15 / 16</option>
+              <option value="1206x2622">iPhone 16 Pro / 17</option>
+              <option value="1290x2796">iPhone 15/16 Plus &amp; Max</option>
+              <option value="1320x2868">iPhone 16/17 Pro Max</option>
+              <option value="1080x2340">iPhone Mini</option>
+              <option value="1080x2400">Android 20:9</option>
+            </select>
+          </div>
+
+          <div class="row-stack">
+            <div style="display:flex;justify-content:space-between">
+              <span class="row-label">Vertical Position</span>
+              <span id="yPosVal" class="row-val">52%</span>
+            </div>
+            <input id="yPos" type="range" min="36" max="76" value="52" />
+            <div class="mini-seg">
+              <button type="button" data-ypos="40" class="ypos-btn">Under Clock</button>
+              <button type="button" data-ypos="54" class="ypos-btn">Center</button>
+              <button type="button" data-ypos="70" class="ypos-btn">Lower</button>
+            </div>
+          </div>
+
+          <div class="row-stack">
+            <div style="display:flex;justify-content:space-between">
+              <span class="row-label">Side Margin</span>
+              <span id="padXVal" class="row-val">10%</span>
+            </div>
+            <input id="padX" type="range" min="6" max="18" value="10" />
+          </div>
+        </div>
+        <p style="margin:0 12px;font-size:12px;color:var(--muted);line-height:1.45">
+          Exports at your phone's exact pixel dimensions so iOS won't zoom, crop, or blur the top edge behind the clock.
+        </p>
+      </div>
+
+      <!-- Tray: Recent History -->
+      <div id="tab-history" class="tray hidden">
+        <div class="group-rows" id="historyCard">
+          <div id="historyList"></div>
+        </div>
+        <button id="clearHistoryBtn" type="button" class="link-btn hidden" style="align-self:center;color:var(--danger);font-size:13px">Clear recent notes</button>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Mobile Floating Frosted Action Dock -->
+  <div class="floating-dock">
+    <button id="saveBtnMobile" type="button" class="btn-primary">Save Wallpaper</button>
+    <button id="shareBtnMobile" type="button" class="dock-icon" aria-label="Share wallpaper">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"></path>
+        <polyline points="16 6 12 2 8 6"></polyline>
+        <line x1="12" y1="2" x2="12" y2="15"></line>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Export Bottom Sheet -->
+  <div id="exportModal" class="sheet-backdrop hidden">
+    <div class="sheet">
+      <div class="grabber"></div>
+      <div class="sheet-head">
+        <h3>Ready for Lock Screen</h3>
+        <button id="closeExportModal" type="button" class="sheet-close" aria-label="Close">×</button>
+      </div>
+      <img id="exportImage" alt="Generated Lock Screen Wallpaper" />
+      <p class="sheet-note">Tap <strong>Share / Save to Photos</strong> to save it—or choose your <em>Set LockNote</em> Shortcut to apply it in one tap.</p>
+      <button id="modalShareBtn" type="button" class="btn-primary" style="width:100%">Share / Save to Photos</button>
       <div style="display:flex;gap:8px">
-        <a id="openImageLink" target="_blank" rel="noopener" class="btn" style="flex:1;text-decoration:none">Open Image</a>
-        <a id="downloadLink" download="locknote-wallpaper.png" class="btn" style="flex:1;text-decoration:none">Download PNG</a>
+        <a id="openImageLink" target="_blank" rel="noopener" class="btn-secondary" style="flex:1;height:42px;font-size:13px">Open Image</a>
+        <a id="downloadLink" download="locknote-wallpaper.png" class="btn-secondary" style="flex:1;height:42px;font-size:13px">Download PNG</a>
       </div>
     </div>
   </div>
 
-  <!-- iOS Shortcut Modal -->
-  <div id="shortcutModal" class="modal-backdrop hidden">
-    <div class="modal">
-      <div class="card-head">
-        <h3>Auto-Set Wallpaper on iPhone</h3>
-        <button id="closeShortcutModal" type="button" class="btn btn-sm">Close</button>
+  <!-- Auto-Set Shortcut Sheet -->
+  <div id="shortcutModal" class="sheet-backdrop hidden">
+    <div class="sheet">
+      <div class="grabber"></div>
+      <div class="sheet-head">
+        <h3>1-Tap Auto Wallpaper</h3>
+        <button id="closeShortcutModal" type="button" class="sheet-close" aria-label="Close">×</button>
       </div>
-      <p class="muted">Apple blocks apps &amp; websites from silently replacing the Lock Screen—set up this free 1-time Shortcut for 1-tap updates.</p>
+      <p class="sheet-note" style="text-align:left">Apple prevents apps and websites from changing the Lock Screen silently. Set up this free Shortcut once to replace it in one tap:</p>
       <ol class="steps">
-        <li><span class="step-num">1</span><span>Open Apple's <strong>Shortcuts</strong> app → tap <strong>+</strong> → name it <strong>Set LockNote</strong>.</span></li>
-        <li><span class="step-num">2</span><span>Add <strong>Get Latest Photos</strong> (limit: <strong>1</strong>) — or turn on <strong>Show in Share Sheet</strong> (Images).</span></li>
-        <li><span class="step-num">3</span><span>Add <strong>Set Wallpaper Photo</strong> → pick <strong>Lock Screen</strong> only → turn <strong>OFF</strong> <em>Show Preview</em> and <em>Crop to Subject</em>.</span></li>
-        <li><span class="step-num">4</span><span>Keep <strong>Extend Wallpaper</strong> off in iOS so your note stays sharp and unblurred.</span></li>
+        <li><span class="step-badge">1</span><span>Open <strong>Shortcuts</strong> → tap <strong>+</strong> → name it <strong>Set LockNote</strong>.</span></li>
+        <li><span class="step-badge">2</span><span>Tap <strong>(i)</strong> at bottom → turn on <strong>Show in Share Sheet</strong> (accept <em>Images</em>).</span></li>
+        <li><span class="step-badge">3</span><span>Add <strong>Set Wallpaper Photo</strong> → select <strong>Lock Screen</strong> only → turn off <em>Show Preview</em> and <em>Crop to Subject</em>.</span></li>
+        <li><span class="step-badge">4</span><span>In LockNote, tap <strong>Save Wallpaper → Share / Save to Photos → Set LockNote</strong>.</span></li>
       </ol>
+      <div style="padding:11px 13px;border-radius:14px;background:var(--fill);font-size:12px;color:var(--muted);line-height:1.4">
+        Keep <strong>Extend Wallpaper</strong> off in iOS Wallpaper settings so your text stays sharp with zero top blur.
+      </div>
     </div>
   </div>
 
@@ -495,22 +1423,23 @@
 
   <script>
     const THEMES = [
-      { id: 'obsidian', name: 'OLED Black', bg: '#000000', bg2: '#0b0c10', text: '#f4f4f5', accent: '#f59e0b' },
-      { id: 'charcoal', name: 'Charcoal', bg: '#15181c', bg2: '#232830', text: '#f5f3ee', accent: '#38bdf8' },
-      { id: 'paper', name: 'Warm Paper', bg: '#f6f1e7', bg2: '#ece4d3', text: '#1c1917', accent: '#b45309' },
-      { id: 'forest', name: 'Deep Forest', bg: '#0d211b', bg2: '#16352b', text: '#ecfdf5', accent: '#6ee7b7' },
+      { id: 'obsidian', name: 'OLED', bg: '#000000', bg2: '#090b10', text: '#f5f5f7', accent: '#ff9f0a' },
+      { id: 'charcoal', name: 'Graphite', bg: '#16191f', bg2: '#252a34', text: '#f5f3ee', accent: '#64d2ff' },
+      { id: 'paper', name: 'Paper', bg: '#f6f1e7', bg2: '#e9dfd0', text: '#1c1917', accent: '#b45309' },
+      { id: 'snow', name: 'Studio', bg: '#f5f5f7', bg2: '#e5e5ea', text: '#111113', accent: '#007aff' },
+      { id: 'forest', name: 'Pine', bg: '#0c211a', bg2: '#17382d', text: '#ecfdf5', accent: '#5eead4' },
       { id: 'navy', name: 'Midnight', bg: '#0f172a', bg2: '#1e293b', text: '#f8fafc', accent: '#93c5fd' },
-      { id: 'clay', name: 'Terracotta', bg: '#3f1d18', bg2: '#5c2a22', text: '#fef3c7', accent: '#fbbf24' },
-      { id: 'sage', name: 'Soft Sage', bg: '#dce5dc', bg2: '#cbd7cb', text: '#1f2d21', accent: '#2f6f44' },
-      { id: 'sand', name: 'Sand', bg: '#e9dec9', bg2: '#d8c9ae', text: '#2b241d', accent: '#9a3412' },
+      { id: 'clay', name: 'Sienna', bg: '#3e1e19', bg2: '#5c2c24', text: '#fef3c7', accent: '#fbbf24' },
+      { id: 'sage', name: 'Sage', bg: '#dde6dc', bg2: '#cad7c9', text: '#1b2b1d', accent: '#246a3b' },
     ];
+
     const FONTS = [
-      { id: 'sans', name: 'Clean Sans', family: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif' },
-      { id: 'serif', name: 'Editorial', family: '"New York", "Iowan Old Style", Georgia, "Noto Serif TC", serif' },
-      { id: 'rounded', name: 'Soft Round', family: '"SF Pro Rounded", "Arial Rounded MT Bold", "PingFang TC", system-ui, sans-serif' },
-      { id: 'condensed', name: 'Condensed', family: '"Avenir Next Condensed", "Arial Narrow", "PingFang TC", sans-serif' },
-      { id: 'mono', name: 'Typewriter', family: '"SF Mono", ui-monospace, Menlo, Consolas, monospace' },
-      { id: 'note', name: 'Handwritten', family: '"Noteworthy", "Bradley Hand", "Marker Felt", "PingFang TC", cursive' },
+      { id: 'sans', name: 'SF Sans', family: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif' },
+      { id: 'serif', name: 'New York', family: '"New York", "Iowan Old Style", Georgia, "Noto Serif TC", serif' },
+      { id: 'rounded', name: 'Rounded', family: '"SF Pro Rounded", "Arial Rounded MT Bold", "PingFang TC", system-ui, sans-serif' },
+      { id: 'condensed', name: 'Display', family: '"Avenir Next Condensed", "Arial Narrow", "PingFang TC", sans-serif' },
+      { id: 'mono', name: 'Mono', family: '"SF Mono", ui-monospace, Menlo, Consolas, monospace' },
+      { id: 'note', name: 'Marker', family: '"Noteworthy", "Bradley Hand", "Marker Felt", "PingFang TC", cursive' },
     ];
 
     const STORAGE_KEY = 'locknote_pwa_state_v1';
@@ -518,10 +1447,10 @@
     const DEFAULT_STATE = {
       note: 'Remember to hand in the papers tomorrow at noon',
       smartCleanup: true, header: 'REMINDER', themeId: 'charcoal',
-      bgColor: '#15181c', bgColor2: '#232830', textColor: '#f5f3ee', accentColor: '#38bdf8',
+      bgColor: '#16191f', bgColor2: '#252a34', textColor: '#f5f3ee', accentColor: '#64d2ff',
       useGradient: true, cardStyle: 'none', photoDim: 45,
-      fontId: 'sans', fontSize: 88, fontWeight: '700', lineHeight: 128, align: 'center',
-      device: '1179x2556', yPos: 52, padX: 10,
+      fontId: 'sans', fontSize: 88, fontWeight: '700', lineHeight: 126, align: 'center',
+      device: '1179x2556', yPos: 53, padX: 10,
       showClockOverlay: true, showSafeZones: false, speechLang: 'en-US',
     };
 
@@ -530,6 +1459,8 @@
     let bgImage = null;
     let recognition = null;
     let isListening = false;
+    let currentExportUrl = null;
+    let currentExportFile = null;
     const $ = (id) => document.getElementById(id);
 
     function loadSaved() {
@@ -544,7 +1475,7 @@
     function saveHistory(txt) {
       const c = txt.trim();
       if (!c) return;
-      historyItems = [{ text: c, ts: Date.now() }, ...historyItems.filter((i) => i.text !== c)].slice(0, 8);
+      historyItems = [{ text: c, ts: Date.now() }, ...historyItems.filter((i) => i.text !== c)].slice(0, 10);
       try { localStorage.setItem(HISTORY_KEY, JSON.stringify(historyItems)); } catch (e) {}
       renderHistory();
     }
@@ -553,7 +1484,7 @@
       t.textContent = msg;
       t.classList.remove('hidden');
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => t.classList.add('hidden'), 2400);
+      showToast._t = setTimeout(() => t.classList.add('hidden'), 2200);
     }
     function getDims() { const [w, h] = state.device.split('x').map(Number); return { w: w || 1179, h: h || 2556 }; }
     function getFont() { return (FONTS.find((f) => f.id === state.fontId) || FONTS[0]).family; }
@@ -579,7 +1510,7 @@
     }
     function parseNote(raw, smart) {
       const text = (raw || '').trim();
-      if (!text) return { main: 'Tap Speak or type your note…', timeBadge: '', placeholder: true };
+      if (!text) return { main: 'Your note appears here', timeBadge: '', placeholder: true };
       if (!smart) return { main: text, timeBadge: '', placeholder: false };
       let main = text
         .replace(/^(please\s+)?(remember to|remind me to|don't forget to|note to self[:,\s]*|remember[:,\s]*)\s*/i, '')
@@ -629,25 +1560,77 @@
       return out;
     }
 
+    // Crisp vector icons drawn on canvas (no emoji inconsistency!)
+    function drawVectorClock(ctx, cx, cy, r, color, lw) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, cy - r * 0.56); ctx.lineTo(cx, cy); ctx.lineTo(cx + r * 0.44, cy + r * 0.22); ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawFlashlightIcon(ctx, cx, cy, s, color) {
+      ctx.save();
+      ctx.fillStyle = color;
+      // Top head
+      roundRect(ctx, cx - s * 0.32, cy - s * 0.52, s * 0.64, s * 0.24, s * 0.06);
+      ctx.fill();
+      // Taper
+      ctx.beginPath();
+      ctx.moveTo(cx - s * 0.30, cy - s * 0.26);
+      ctx.lineTo(cx + s * 0.30, cy - s * 0.26);
+      ctx.lineTo(cx + s * 0.18, cy - s * 0.06);
+      ctx.lineTo(cx - s * 0.18, cy - s * 0.06);
+      ctx.closePath(); ctx.fill();
+      // Handle
+      roundRect(ctx, cx - s * 0.18, cy - s * 0.06, s * 0.36, s * 0.58, s * 0.09);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawCameraIcon(ctx, cx, cy, s, color) {
+      ctx.save();
+      ctx.fillStyle = color;
+      roundRect(ctx, cx - s * 0.48, cy - s * 0.30, s * 0.96, s * 0.64, s * 0.14);
+      ctx.fill();
+      // Top bump
+      roundRect(ctx, cx - s * 0.22, cy - s * 0.42, s * 0.44, s * 0.16, s * 0.05);
+      ctx.fill();
+      // Cutout lens ring
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath(); ctx.arc(cx, cy + s * 0.02, s * 0.19, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = color; ctx.lineWidth = s * 0.065;
+      ctx.beginPath(); ctx.arc(cx, cy + s * 0.02, s * 0.12, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
     function renderWallpaper(canvas, { overlays = false } = {}) {
       const { w, h } = getDims();
       canvas.width = w; canvas.height = h;
       const ctx = canvas.getContext('2d');
+
       if (bgImage) {
         const sc = Math.max(w / bgImage.width, h / bgImage.height);
         ctx.drawImage(bgImage, (w - bgImage.width * sc) / 2, (h - bgImage.height * sc) / 2, bgImage.width * sc, bgImage.height * sc);
         ctx.fillStyle = `rgba(0,0,0,${state.photoDim / 100})`;
         ctx.fillRect(0, 0, w, h);
       } else if (state.useGradient) {
-        const g = ctx.createLinearGradient(0, 0, w * 0.4, h);
-        g.addColorStop(0, state.bgColor); g.addColorStop(1, state.bgColor2 || state.bgColor);
-        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-        const rad = ctx.createRadialGradient(w * 0.5, h * (state.yPos / 100), w * 0.05, w * 0.5, h * (state.yPos / 100), w * 0.85);
-        rad.addColorStop(0, isLight(state.bgColor) ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.045)');
+        const g = ctx.createLinearGradient(0, 0, w * 0.45, h);
+        g.addColorStop(0, state.bgColor);
+        g.addColorStop(1, state.bgColor2 || state.bgColor);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        const rad = ctx.createRadialGradient(w * 0.5, h * (state.yPos / 100), w * 0.04, w * 0.5, h * (state.yPos / 100), w * 0.85);
+        rad.addColorStop(0, isLight(state.bgColor) ? 'rgba(255,255,255,0.28)' : hexToRgba(state.accentColor, 0.065));
         rad.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = rad; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = rad;
+        ctx.fillRect(0, 0, w, h);
       } else {
-        ctx.fillStyle = state.bgColor; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = state.bgColor;
+        ctx.fillRect(0, 0, w, h);
       }
 
       const clockBottom = h * 0.295;
@@ -671,53 +1654,53 @@
       while (fs >= minFs) {
         ctx.font = `${state.fontWeight} ${fs}px ${fam}`;
         lines = wrapLines(ctx, main, maxTextW);
-        hSize = headerLabel ? Math.max(24 * sf, fs * 0.30) : 0;
-        hGap = headerLabel ? fs * 0.42 : 0;
-        bSize = timeBadge ? Math.max(28 * sf, fs * 0.40) : 0;
-        bGap = timeBadge ? fs * 0.55 : 0;
+        hSize = headerLabel ? Math.max(24 * sf, fs * 0.29) : 0;
+        hGap = headerLabel ? fontGap(fs, 0.44) : 0;
+        bSize = timeBadge ? Math.max(28 * sf, fs * 0.39) : 0;
+        bGap = timeBadge ? fs * 0.56 : 0;
         totalH = hSize + hGap + lines.length * fs * lh + (timeBadge ? bGap + bSize * 1.9 : 0) + cPad * 2;
         if (totalH <= safeH * 0.92) break;
         fs -= 4 * sf;
       }
 
       let top = h * (state.yPos / 100) - totalH / 2;
-      const minTop = clockBottom + h * 0.02;
-      const maxTop = bottomSafeTop - totalH - h * 0.02;
+      const minTop = clockBottom + h * 0.025;
+      const maxTop = bottomSafeTop - totalH - h * 0.025;
       const clamped = top < minTop || top > maxTop;
       top = Math.max(minTop, Math.min(maxTop, top));
 
       if (overlays) {
-        const st = $('safeZoneStatus');
-        st.textContent = clamped ? 'Auto-shifted safe' : 'Clock-safe';
-        st.className = clamped ? 'status-warn' : 'status-ok';
+        $('statusDot').classList.toggle('warn', clamped);
+        $('stageGlow').style.background = `radial-gradient(circle, ${bgImage ? '#4b5563' : state.accentColor} 0%, ${state.bgColor2 || state.bgColor} 65%)`;
       }
 
       if (state.cardStyle !== 'none') {
         const light = isLight(state.bgColor);
         ctx.save();
-        roundRect(ctx, padXpx, top, w - padXpx * 2, totalH, 56 * sf);
+        roundRect(ctx, padXpx, top, w - padXpx * 2, totalH, 60 * sf);
         if (state.cardStyle === 'glass') {
-          ctx.fillStyle = light ? 'rgba(255,255,255,0.58)' : 'rgba(20,22,26,0.56)';
+          ctx.fillStyle = light ? 'rgba(255,255,255,0.58)' : 'rgba(22,24,29,0.58)';
           ctx.fill();
           ctx.lineWidth = 2.5 * sf;
           ctx.strokeStyle = light ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.16)';
           ctx.stroke();
         } else if (state.cardStyle === 'solid') {
-          ctx.fillStyle = light ? 'rgba(255,255,255,0.92)' : 'rgba(28,31,38,0.90)';
+          ctx.fillStyle = light ? 'rgba(255,255,255,0.94)' : 'rgba(28,30,36,0.92)';
           ctx.fill();
           ctx.lineWidth = 2 * sf;
-          ctx.strokeStyle = hexToRgba(state.accentColor, 0.35);
+          ctx.strokeStyle = hexToRgba(state.accentColor, 0.34);
           ctx.stroke();
         } else if (state.cardStyle === 'border') {
-          ctx.lineWidth = 4 * sf;
-          ctx.strokeStyle = hexToRgba(state.textColor, 0.35);
+          ctx.lineWidth = 3.5 * sf;
+          ctx.strokeStyle = hexToRgba(state.textColor, 0.32);
           ctx.stroke();
         }
         ctx.restore();
       }
 
       const ax = state.align === 'left' ? padXpx + cPad : state.align === 'right' ? w - padXpx - cPad : w / 2;
-      ctx.textAlign = state.align; ctx.textBaseline = 'top';
+      ctx.textAlign = state.align;
+      ctx.textBaseline = 'top';
       let y = top + cPad;
 
       if (headerLabel) {
@@ -726,82 +1709,154 @@
         ctx.fillText(headerLabel.split('').join('\u200A'), ax, y);
         y += hSize + hGap;
       }
+
       ctx.save();
       ctx.font = `${state.fontWeight} ${fs}px ${fam}`;
-      ctx.fillStyle = placeholder ? hexToRgba(state.textColor, 0.45) : state.textColor;
+      ctx.fillStyle = placeholder ? hexToRgba(state.textColor, 0.42) : state.textColor;
       if (bgImage && state.cardStyle === 'none') {
-        ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 18 * sf; ctx.shadowOffsetY = 4 * sf;
+        ctx.shadowColor = 'rgba(0,0,0,0.58)';
+        ctx.shadowBlur = 22 * sf;
+        ctx.shadowOffsetY = 5 * sf;
       }
-      for (const l of lines) { ctx.fillText(l, ax, y); y += fs * lh; }
+      for (const l of lines) {
+        ctx.fillText(l, ax, y);
+        y += fs * lh;
+      }
       ctx.restore();
 
       if (timeBadge) {
         y += bGap - (fs * (lh - 1)) * 0.4;
         ctx.save();
         ctx.font = `600 ${bSize}px ${fam}`;
-        const pillText = '⏰  ' + timeBadge;
-        const pH = bSize * 1.85;
-        const pW = Math.min(maxTextW, ctx.measureText(pillText).width + bSize * 1.8);
+        const iconR = bSize * 0.42;
+        const iconGap = bSize * 0.36;
+        const tw = ctx.measureText(timeBadge).width;
+        const pH = bSize * 1.88;
+        const pW = Math.min(maxTextW, iconR * 2 + iconGap + tw + bSize * 1.5);
         const pX = state.align === 'left' ? ax : state.align === 'right' ? ax - pW : ax - pW / 2;
         roundRect(ctx, pX, y, pW, pH, pH / 2);
-        ctx.fillStyle = hexToRgba(state.accentColor, isLight(state.bgColor) ? 0.16 : 0.22);
+        ctx.fillStyle = hexToRgba(state.accentColor, isLight(state.bgColor) ? 0.14 : 0.2);
         ctx.fill();
         ctx.lineWidth = 2.5 * sf;
-        ctx.strokeStyle = hexToRgba(state.accentColor, 0.55);
+        ctx.strokeStyle = hexToRgba(state.accentColor, 0.48);
         ctx.stroke();
+
+        const contentW = iconR * 2 + iconGap + tw;
+        const startX = pX + (pW - contentW) / 2;
+        drawVectorClock(ctx, startX + iconR, y + pH / 2, iconR, state.accentColor, Math.max(2.2, bSize * 0.085));
         ctx.fillStyle = state.accentColor;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(pillText, pX + pW / 2, y + pH / 2 + 1);
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(timeBadge, startX + iconR * 2 + iconGap, y + pH / 2 + 1 * sf);
         ctx.restore();
       }
 
       if (overlays && state.showSafeZones) {
         ctx.save();
-        ctx.fillStyle = 'rgba(239,68,68,0.16)';
+        ctx.fillStyle = 'rgba(255, 69, 58, 0.14)';
         ctx.fillRect(0, 0, w, clockBottom);
         ctx.fillRect(0, bottomSafeTop, w, h - bottomSafeTop);
-        ctx.setLineDash([14 * sf, 10 * sf]); ctx.lineWidth = 3 * sf; ctx.strokeStyle = 'rgba(239,68,68,0.8)';
-        ctx.beginPath(); ctx.moveTo(0, clockBottom); ctx.lineTo(w, clockBottom); ctx.moveTo(0, bottomSafeTop); ctx.lineTo(w, bottomSafeTop); ctx.stroke();
+        ctx.setLineDash([12 * sf, 10 * sf]);
+        ctx.lineWidth = 2.5 * sf;
+        ctx.strokeStyle = 'rgba(255, 69, 58, 0.8)';
+        ctx.beginPath();
+        ctx.moveTo(0, clockBottom); ctx.lineTo(w, clockBottom);
+        ctx.moveTo(0, bottomSafeTop); ctx.lineTo(w, bottomSafeTop);
+        ctx.stroke();
         ctx.setLineDash([]);
-        ctx.font = `600 ${28 * sf}px -apple-system, sans-serif`;
-        ctx.fillStyle = 'rgba(239,68,68,0.95)'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-        ctx.fillText('NO-TEXT ZONE (Clock / Top Blur)', 36 * sf, clockBottom - 16 * sf);
+        ctx.font = `600 ${27 * sf}px -apple-system, sans-serif`;
+        ctx.fillStyle = 'rgba(255, 69, 58, 0.96)';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('Clock & Blur Zone', w / 2, clockBottom - 16 * sf);
         ctx.textBaseline = 'top';
-        ctx.fillText('NO-TEXT ZONE (Buttons / Swipe)', 36 * sf, bottomSafeTop + 16 * sf);
+        ctx.fillText('Controls & Swipe Zone', w / 2, bottomSafeTop + 16 * sf);
         ctx.restore();
       }
 
       if (overlays && state.showClockOverlay) {
         const light = isLight(state.bgColor) && !bgImage;
-        const cc = light ? 'rgba(20,20,22,0.86)' : 'rgba(255,255,255,0.92)';
-        const dc = light ? 'rgba(20,20,22,0.72)' : 'rgba(255,255,255,0.82)';
-        roundRect(ctx, (w - w * 0.295) / 2, h * 0.022, w * 0.295, h * 0.036, h * 0.018);
-        ctx.fillStyle = '#050505'; ctx.fill();
+        const cc = light ? 'rgba(18, 18, 22, 0.88)' : 'rgba(255, 255, 255, 0.94)';
+        const dc = light ? 'rgba(18, 18, 22, 0.72)' : 'rgba(255, 255, 255, 0.84)';
+
+        // Subtle Status Bar (signal, wifi, battery)
+        ctx.save();
+        ctx.fillStyle = cc;
+        const sbY = h * 0.039;
+        // Signal bars
+        for (let i = 0; i < 4; i++) {
+          const bh = (11 + i * 5) * sf;
+          roundRect(ctx, w * 0.745 + i * 11 * sf, sbY - bh / 2 + 6 * sf, 7 * sf, bh, 2 * sf);
+          ctx.fill();
+        }
+        // Battery body
+        const batX = w * 0.855;
+        roundRect(ctx, batX, sbY - 11 * sf, 60 * sf, 28 * sf, 8 * sf);
+        ctx.lineWidth = 2.5 * sf;
+        ctx.strokeStyle = hexToRgba(light ? '#111113' : '#ffffff', 0.45);
+        ctx.stroke();
+        roundRect(ctx, batX + 5 * sf, sbY - 6 * sf, 42 * sf, 18 * sf, 4 * sf);
+        ctx.fill();
+        ctx.restore();
+
+        // Dynamic Island
+        roundRect(ctx, (w - w * 0.295) / 2, h * 0.021, w * 0.295, h * 0.036, h * 0.018);
+        ctx.fillStyle = '#050507';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(w * 0.60, h * 0.039, 13 * sf, 0, Math.PI * 2);
+        ctx.fillStyle = '#151924';
+        ctx.fill();
+
+        // Date & SF Clock
         const now = new Date();
-        ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-        ctx.fillStyle = dc; ctx.font = `600 ${50 * sf}px -apple-system, sans-serif`;
-        ctx.fillText(now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), w / 2, h * 0.118);
-        ctx.fillStyle = cc; ctx.font = `700 ${260 * sf}px -apple-system, "SF Pro Rounded", sans-serif`;
-        ctx.fillText(`${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`, w / 2, h * 0.145);
-        [w * 0.165, w * 0.835].forEach((bx, i) => {
-          ctx.beginPath(); ctx.arc(bx, h * 0.91, 64 * sf, 0, Math.PI * 2);
-          ctx.fillStyle = light ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.2)'; ctx.fill();
-          ctx.font = `${50 * sf}px -apple-system, sans-serif`; ctx.textBaseline = 'middle';
-          ctx.fillText(i === 0 ? '🔦' : '📷', bx, h * 0.91 + 3 * sf);
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = dc;
+        ctx.font = `600 ${48 * sf}px -apple-system, "SF Pro Display", sans-serif`;
+        ctx.fillText(now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), w / 2, h * 0.114);
+        ctx.fillStyle = cc;
+        ctx.font = `700 ${262 * sf}px -apple-system, "SF Pro Rounded", "SF Pro Display", sans-serif`;
+        ctx.fillText(`${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`, w / 2, h * 0.141);
+        ctx.restore();
+
+        // Bottom Frosted Circles with crisp vector icons (rendered on an offscreen layer so cutout works cleanly!)
+        const btnR = 64 * sf;
+        const btnY = h * 0.908;
+        [w * 0.17, w * 0.83].forEach((bx, idx) => {
+          ctx.save();
+          ctx.beginPath(); ctx.arc(bx, btnY, btnR, 0, Math.PI * 2);
+          ctx.fillStyle = light ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.18)';
+          ctx.fill();
+          ctx.restore();
+
+          const iconCanvas = document.createElement('canvas');
+          const box = Math.ceil(btnR * 1.4);
+          iconCanvas.width = box; iconCanvas.height = box;
+          const ictx = iconCanvas.getContext('2d');
+          const ic = light ? 'rgba(18,18,22,0.88)' : 'rgba(255,255,255,0.95)';
+          if (idx === 0) drawFlashlightIcon(ictx, box / 2, box / 2, box * 0.62, ic);
+          else drawCameraIcon(ictx, box / 2, box / 2, box * 0.62, ic);
+          ctx.drawImage(iconCanvas, bx - box / 2, btnY - box / 2);
         });
-        roundRect(ctx, w * 0.32, h * 0.976, w * 0.36, 14 * sf, 7 * sf);
-        ctx.fillStyle = cc; ctx.fill(); ctx.restore();
+
+        // Home indicator pill
+        roundRect(ctx, w * 0.32, h * 0.975, w * 0.36, 13 * sf, 6.5 * sf);
+        ctx.fillStyle = cc;
+        ctx.fill();
       }
     }
+
+    function fontGap(fs, mult) { return fs * mult; }
 
     function updatePreview() {
       renderWallpaper($('previewCanvas'), { overlays: true });
       const { w, h } = getDims();
-      $('resolutionReadout').textContent = `${w} × ${h} px`;
+      $('resolutionReadout').textContent = `${w}×${h}`;
       saveState();
     }
-    let currentExportUrl = null;
-    let currentExportFile = null;
+
     function cleanBlob() {
       return new Promise((res) => {
         const c = document.createElement('canvas');
@@ -809,6 +1864,7 @@
         c.toBlob((blob) => res({ blob, dataUrl: blob ? null : c.toDataURL('image/png') }), 'image/png', 1.0);
       });
     }
+
     function setExportModalImage(blob, dataUrl, name) {
       if (currentExportUrl) { URL.revokeObjectURL(currentExportUrl); currentExportUrl = null; }
       const url = blob ? URL.createObjectURL(blob) : dataUrl;
@@ -821,17 +1877,19 @@
       const canNativeShare = !!(currentExportFile && navigator.canShare && navigator.canShare({ files: [currentExportFile] }));
       $('modalShareBtn').classList.toggle('hidden', !canNativeShare);
     }
+
     function triggerModalShare() {
       if (!currentExportFile || !navigator.share) {
-        showToast('Press & hold the image above → Add to Photos');
+        showToast('Press & hold the image → Add to Photos');
         return;
       }
       navigator.share({ files: [currentExportFile], title: 'LockNote Wallpaper' })
-        .then(() => showToast('Done!'))
+        .then(() => showToast('Done'))
         .catch((err) => {
-          if (err && err.name !== 'AbortError') showToast('Press & hold the image → Add to Photos');
+          if (err && err.name !== 'AbortError') showToast('Press & hold image → Add to Photos');
         });
     }
+
     async function exportWallpaper() {
       saveHistory(state.note);
       const { blob, dataUrl } = await cleanBlob();
@@ -841,80 +1899,136 @@
     }
 
     function renderSwatches() {
-      const el = $('themeSwatches'); el.innerHTML = '';
+      const el = $('themeSwatches');
+      el.innerHTML = '';
       for (const th of THEMES) {
         const b = document.createElement('button');
-        b.type = 'button'; b.title = th.name; b.textContent = 'Aa';
-        b.className = 'swatch' + (state.themeId === th.id && !bgImage ? ' active' : '');
-        b.style.background = `linear-gradient(145deg, ${th.bg}, ${th.bg2})`;
+        b.type = 'button';
+        b.title = th.name;
+        b.className = 'wp-card' + (state.themeId === th.id && !bgImage ? ' active' : '');
+        b.style.background = `linear-gradient(155deg, ${th.bg}, ${th.bg2})`;
         b.style.color = th.text;
+        b.innerHTML = `
+          <div class="wp-mini-clock" style="background:${th.text}"></div>
+          <div class="wp-mini-note">
+            <div class="wp-mini-line" style="width:74%;background:${th.text};opacity:0.9"></div>
+            <div class="wp-mini-line" style="width:52%;background:${th.text};opacity:0.62"></div>
+            <div class="wp-mini-pill" style="background:${th.accent}"></div>
+          </div>
+          <span class="wp-mini-name">${th.name}</span>
+        `;
         b.onclick = () => {
-          bgImage = null; $('removeBgPhotoBtn').classList.add('hidden'); $('photoDimRow').classList.add('hidden');
+          bgImage = null;
+          $('removeBgPhotoBtn').classList.add('hidden');
+          $('photoDimRow').classList.add('hidden');
           Object.assign(state, { themeId: th.id, bgColor: th.bg, bgColor2: th.bg2, textColor: th.text, accentColor: th.accent, useGradient: true });
-          syncInputs(); renderSwatches(); updatePreview();
+          syncInputs();
+          renderSwatches();
+          updatePreview();
         };
         el.appendChild(b);
       }
     }
+
     function renderFonts() {
-      const el = $('fontGrid'); el.innerHTML = '';
+      const el = $('fontGrid');
+      el.innerHTML = '';
       for (const f of FONTS) {
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'font-card' + (state.fontId === f.id ? ' active' : '');
-        b.innerHTML = `<div style="font-family:${f.family};font-size:16px;font-weight:700;margin-bottom:2px">Aa 你好</div><div style="font-size:12px;color:var(--muted)">${f.name}</div>`;
+        b.type = 'button';
+        b.className = 'font-tile' + (state.fontId === f.id ? ' active' : '');
+        b.innerHTML = `<span class="font-sample" style="font-family:${f.family}">Aa</span><span class="font-name">${f.name}</span>`;
         b.onclick = () => { state.fontId = f.id; renderFonts(); updatePreview(); };
         el.appendChild(b);
       }
     }
+
     function renderHistory() {
-      const sec = $('historySection'), list = $('historyList');
-      if (!historyItems.length) { sec.classList.add('hidden'); return; }
-      sec.classList.remove('hidden'); list.innerHTML = '';
+      const list = $('historyList');
+      const count = $('historyCount');
+      const clearBtn = $('clearHistoryBtn');
+      count.textContent = historyItems.length;
+      count.classList.toggle('hidden', historyItems.length === 0);
+      clearBtn.classList.toggle('hidden', historyItems.length === 0);
+
+      list.innerHTML = '';
+      if (!historyItems.length) {
+        list.innerHTML = '<div class="empty-state">Saved notes appear here for quick re-use.</div>';
+        return;
+      }
       historyItems.forEach((item, idx) => {
-        const row = document.createElement('div'); row.className = 'history-item';
-        const l = document.createElement('button'); l.type = 'button'; l.className = 'load'; l.textContent = item.text;
-        l.onclick = () => { state.note = item.text; $('noteInput').value = item.text; updatePreview(); showToast('Loaded'); };
-        const d = document.createElement('button'); d.type = 'button'; d.className = 'del'; d.textContent = '×';
-        d.onclick = () => { historyItems.splice(idx, 1); try { localStorage.setItem(HISTORY_KEY, JSON.stringify(historyItems)); } catch (e) {} renderHistory(); };
-        row.append(l, d); list.appendChild(row);
+        const row = document.createElement('div');
+        row.className = 'history-row';
+        const l = document.createElement('button');
+        l.type = 'button';
+        l.className = 'history-load';
+        l.textContent = item.text;
+        l.onclick = () => {
+          state.note = item.text;
+          $('noteInput').value = item.text;
+          updatePreview();
+          showToast('Loaded note');
+        };
+        const d = document.createElement('button');
+        d.type = 'button';
+        d.className = 'history-del';
+        d.textContent = '×';
+        d.setAttribute('aria-label', 'Delete note');
+        d.onclick = () => {
+          historyItems.splice(idx, 1);
+          try { localStorage.setItem(HISTORY_KEY, JSON.stringify(historyItems)); } catch (e) {}
+          renderHistory();
+        };
+        row.append(l, d);
+        list.appendChild(row);
       });
     }
+
     function syncInputs() {
       $('noteInput').value = state.note;
       $('smartCleanup').checked = state.smartCleanup;
       $('speechLang').value = state.speechLang;
-      $('showClockOverlay').checked = state.showClockOverlay;
-      $('showSafeZones').checked = state.showSafeZones;
+      $('toggleClockBtn').setAttribute('aria-pressed', String(state.showClockOverlay));
+      $('toggleSafeBtn').setAttribute('aria-pressed', String(state.showSafeZones));
       $('bgColorPicker').value = state.bgColor;
       $('textColorPicker').value = state.textColor;
       $('accentColorPicker').value = state.accentColor;
       $('cardStyle').value = state.cardStyle;
-      $('photoDim').value = state.photoDim; $('photoDimVal').textContent = `${state.photoDim}%`;
-      $('fontSize').value = state.fontSize; $('fontSizeVal').textContent = `${state.fontSize} px`;
+      $('photoDim').value = state.photoDim;
+      $('photoDimVal').textContent = `${state.photoDim}%`;
+      $('fontSize').value = state.fontSize;
+      $('fontSizeVal').textContent = `${state.fontSize} pt`;
       $('fontWeight').value = state.fontWeight;
-      $('lineHeight').value = state.lineHeight; $('lineHeightVal').textContent = `${(state.lineHeight / 100).toFixed(2)}×`;
+      $('lineHeight').value = state.lineHeight;
+      $('lineHeightVal').textContent = `${(state.lineHeight / 100).toFixed(2)}×`;
       $('devicePreset').value = state.device;
-      $('yPos').value = state.yPos; $('yPosVal').textContent = `${state.yPos}%`;
-      $('padX').value = state.padX; $('padXVal').textContent = `${state.padX}%`;
+      $('yPos').value = state.yPos;
+      $('yPosVal').textContent = `${state.yPos}%`;
+      $('padX').value = state.padX;
+      $('padXVal').textContent = `${state.padX}%`;
       document.querySelectorAll('.header-chip').forEach((b) => b.classList.toggle('active', b.dataset.header === state.header));
       document.querySelectorAll('.align-btn').forEach((b) => b.classList.toggle('active', b.dataset.align === state.align));
     }
+
     function setupSpeech() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      const micBtn = $('micBtn'), status = $('speechStatus');
+      const micBtn = $('micBtn');
+      const status = $('speechStatus');
       if (!SR) {
-        status.textContent = 'Use keyboard mic to dictate';
-        micBtn.onclick = () => { $('noteInput').focus(); showToast('Tap the mic icon on your keyboard'); };
+        micBtn.onclick = () => { $('noteInput').focus(); showToast('Tap the mic key on your keyboard'); };
         return;
       }
       micBtn.onclick = () => {
         if (isListening && recognition) { recognition.stop(); return; }
         recognition = new SR();
-        recognition.lang = state.speechLang; recognition.interimResults = true; recognition.continuous = false;
+        recognition.lang = state.speechLang;
+        recognition.interimResults = true;
+        recognition.continuous = false;
         let finalText = '';
         recognition.onstart = () => {
-          isListening = true; micBtn.classList.add('listening'); $('micLabel').textContent = 'Stop';
-          $('micPulse').classList.remove('hidden'); status.textContent = 'Listening…';
+          isListening = true;
+          micBtn.classList.add('listening');
+          status.textContent = 'Listening…';
         };
         recognition.onresult = (e) => {
           let interim = '';
@@ -925,29 +2039,49 @@
           const combined = (finalText + interim).trim();
           if (combined) { state.note = combined; $('noteInput').value = combined; updatePreview(); }
         };
-        recognition.onerror = (e) => { status.textContent = e.error === 'not-allowed' ? 'Mic blocked — use keyboard mic' : `Error: ${e.error}`; };
-        recognition.onend = () => {
-          isListening = false; micBtn.classList.remove('listening'); $('micLabel').textContent = 'Speak';
-          $('micPulse').classList.add('hidden');
-          if (finalText.trim()) { status.textContent = 'Captured!'; setTimeout(() => { if (!isListening) status.textContent = ''; }, 1800); }
+        recognition.onerror = (e) => {
+          status.textContent = e.error === 'not-allowed' ? 'Mic blocked' : '';
+          if (e.error === 'not-allowed') showToast('Allow mic or use keyboard dictation');
         };
-        try { recognition.start(); } catch (err) { showToast('Use your keyboard mic to dictate'); }
+        recognition.onend = () => {
+          isListening = false;
+          micBtn.classList.remove('listening');
+          status.textContent = finalText.trim() ? 'Captured' : '';
+          if (finalText.trim()) setTimeout(() => { if (!isListening) status.textContent = ''; }, 1600);
+        };
+        try { recognition.start(); } catch (err) { showToast('Use keyboard dictation'); }
       };
     }
+
     function bindEvents() {
       $('noteInput').oninput = (e) => { state.note = e.target.value; updatePreview(); };
       $('smartCleanup').onchange = (e) => { state.smartCleanup = e.target.checked; updatePreview(); };
       $('speechLang').onchange = (e) => { state.speechLang = e.target.value; updatePreview(); };
-      $('showClockOverlay').onchange = (e) => { state.showClockOverlay = e.target.checked; updatePreview(); };
-      $('showSafeZones').onchange = (e) => { state.showSafeZones = e.target.checked; updatePreview(); };
+      $('toggleClockBtn').onclick = () => {
+        state.showClockOverlay = !state.showClockOverlay;
+        syncInputs();
+        updatePreview();
+      };
+      $('toggleSafeBtn').onclick = () => {
+        state.showSafeZones = !state.showSafeZones;
+        syncInputs();
+        updatePreview();
+      };
       $('clearNoteBtn').onclick = () => { state.note = ''; $('noteInput').value = ''; $('noteInput').focus(); updatePreview(); };
       document.querySelectorAll('.header-chip').forEach((b) => b.onclick = () => { state.header = b.dataset.header; syncInputs(); updatePreview(); });
-      document.querySelectorAll('.sample-btn').forEach((b) => b.onclick = () => { state.note = b.dataset.sample; $('noteInput').value = state.note; updatePreview(); });
-      document.querySelectorAll('.tab-btn').forEach((b) => b.onclick = () => {
-        document.querySelectorAll('.tab-btn').forEach((x) => x.classList.toggle('active', x === b));
-        ['style', 'type', 'screen'].forEach((id) => $('tab-' + id).classList.toggle('hidden', id !== b.dataset.tab));
+      document.querySelectorAll('.sample-pill').forEach((b) => b.onclick = () => { state.note = b.dataset.sample; $('noteInput').value = state.note; updatePreview(); });
+
+      document.querySelectorAll('.seg-btn').forEach((b) => b.onclick = () => {
+        const target = b.dataset.tab;
+        document.querySelectorAll('.seg-btn').forEach((x) => x.dataset.active = String(x === b));
+        ['style', 'type', 'screen', 'history'].forEach((id) => $('tab-' + id).classList.toggle('hidden', id !== target));
       });
-      $('bgColorPicker').oninput = (e) => { state.bgColor = e.target.value; state.bgColor2 = e.target.value; state.useGradient = false; state.themeId = 'custom'; renderSwatches(); updatePreview(); };
+
+      $('bgColorPicker').oninput = (e) => {
+        state.bgColor = e.target.value; state.bgColor2 = e.target.value;
+        state.useGradient = false; state.themeId = 'custom';
+        renderSwatches(); updatePreview();
+      };
       $('textColorPicker').oninput = (e) => { state.textColor = e.target.value; updatePreview(); };
       $('accentColorPicker').oninput = (e) => { state.accentColor = e.target.value; updatePreview(); };
       $('cardStyle').onchange = (e) => { state.cardStyle = e.target.value; updatePreview(); };
@@ -957,7 +2091,9 @@
         r.onload = (ev) => {
           const img = new Image();
           img.onload = () => {
-            bgImage = img; $('removeBgPhotoBtn').classList.remove('hidden'); $('photoDimRow').classList.remove('hidden');
+            bgImage = img;
+            $('removeBgPhotoBtn').classList.remove('hidden');
+            $('photoDimRow').classList.remove('hidden');
             if (state.cardStyle === 'none') { state.cardStyle = 'glass'; $('cardStyle').value = 'glass'; }
             renderSwatches(); updatePreview();
           };
@@ -965,9 +2101,14 @@
         };
         r.readAsDataURL(f);
       };
-      $('removeBgPhotoBtn').onclick = () => { bgImage = null; $('bgPhotoInput').value = ''; $('removeBgPhotoBtn').classList.add('hidden'); $('photoDimRow').classList.add('hidden'); renderSwatches(); updatePreview(); };
+      $('removeBgPhotoBtn').onclick = () => {
+        bgImage = null; $('bgPhotoInput').value = '';
+        $('removeBgPhotoBtn').classList.add('hidden');
+        $('photoDimRow').classList.add('hidden');
+        renderSwatches(); updatePreview();
+      };
       $('photoDim').oninput = (e) => { state.photoDim = +e.target.value; $('photoDimVal').textContent = `${state.photoDim}%`; updatePreview(); };
-      $('fontSize').oninput = (e) => { state.fontSize = +e.target.value; $('fontSizeVal').textContent = `${state.fontSize} px`; updatePreview(); };
+      $('fontSize').oninput = (e) => { state.fontSize = +e.target.value; $('fontSizeVal').textContent = `${state.fontSize} pt`; updatePreview(); };
       $('lineHeight').oninput = (e) => { state.lineHeight = +e.target.value; $('lineHeightVal').textContent = `${(state.lineHeight / 100).toFixed(2)}×`; updatePreview(); };
       $('fontWeight').onchange = (e) => { state.fontWeight = e.target.value; updatePreview(); };
       document.querySelectorAll('.align-btn').forEach((b) => b.onclick = () => { state.align = b.dataset.align; syncInputs(); updatePreview(); });
@@ -975,17 +2116,23 @@
       $('yPos').oninput = (e) => { state.yPos = +e.target.value; $('yPosVal').textContent = `${state.yPos}%`; updatePreview(); };
       document.querySelectorAll('.ypos-btn').forEach((b) => b.onclick = () => { state.yPos = +b.dataset.ypos; syncInputs(); updatePreview(); });
       $('padX').oninput = (e) => { state.padX = +e.target.value; $('padXVal').textContent = `${state.padX}%`; updatePreview(); };
+
       $('saveBtnDesktop').onclick = exportWallpaper;
       $('saveBtnMobile').onclick = exportWallpaper;
       $('shareBtnDesktop').onclick = exportWallpaper;
       $('shareBtnMobile').onclick = exportWallpaper;
       $('modalShareBtn').onclick = triggerModalShare;
+
       $('closeExportModal').onclick = () => $('exportModal').classList.add('hidden');
       $('exportModal').onclick = (e) => { if (e.target === $('exportModal')) $('exportModal').classList.add('hidden'); };
       $('openShortcutBtn').onclick = () => $('shortcutModal').classList.remove('hidden');
       $('closeShortcutModal').onclick = () => $('shortcutModal').classList.add('hidden');
       $('shortcutModal').onclick = (e) => { if (e.target === $('shortcutModal')) $('shortcutModal').classList.add('hidden'); };
-      $('clearHistoryBtn').onclick = () => { historyItems = []; try { localStorage.removeItem(HISTORY_KEY); } catch (e) {} renderHistory(); };
+      $('clearHistoryBtn').onclick = () => {
+        historyItems = [];
+        try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+        renderHistory();
+      };
     }
 
     loadSaved(); syncInputs(); renderSwatches(); renderFonts(); renderHistory(); bindEvents(); setupSpeech(); updatePreview();
