@@ -336,30 +336,51 @@
       gap: 10px;
     }
 
-    .composer-row {
+    .item-rows {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .item-row {
       display: flex;
       align-items: flex-start;
-      gap: 10px;
+      gap: 9px;
+      padding: 8px 0;
+      border-bottom: 0.5px solid var(--border);
+      animation: fadeSlide 0.2s var(--ease);
+    }
+    .item-row:first-child { padding-top: 2px; }
+    .item-row:last-child { border-bottom: none; padding-bottom: 4px; }
+
+    .row-mic-wrap {
+      position: relative;
+      flex-shrink: 0;
+      margin-top: 1px;
     }
 
     .mic-fab {
       position: relative;
-      width: 48px;
-      height: 48px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
       border: none;
-      background: var(--primary);
-      color: var(--primary-fg);
+      background: var(--fill);
+      color: var(--text);
       display: grid;
       place-items: center;
       flex-shrink: 0;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
-      transition: transform 0.18s var(--ease), background 0.18s var(--ease);
+      transition: transform 0.18s var(--ease), background 0.18s var(--ease), color 0.18s var(--ease);
     }
-
+    .item-row:first-child .mic-fab {
+      background: var(--primary);
+      color: var(--primary-fg);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+    }
+    .mic-fab:hover { opacity: 0.92; }
     .mic-fab:active { transform: scale(0.92); }
-    .mic-fab.listening {
+    .mic-fab.listening,
+    .item-row:first-child .mic-fab.listening {
       background: var(--danger);
       color: #fff;
     }
@@ -380,23 +401,42 @@
       100% { transform: scale(1.42); opacity: 0; }
     }
 
-    #noteInput {
+    .item-body {
       flex: 1;
       min-width: 0;
-      min-height: 48px;
-      max-height: 120px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-top: 2px;
+    }
+
+    .item-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--muted);
+    }
+
+    .item-input {
+      width: 100%;
+      min-height: 24px;
+      max-height: 110px;
       border: none;
       outline: none;
       resize: none;
+      overflow-y: hidden;
       background: transparent;
-      padding: 4px 2px;
-      font-size: 16px;
+      padding: 2px 0;
+      font-size: 15.5px;
       font-weight: 500;
       letter-spacing: -0.015em;
       line-height: 1.35;
       color: var(--text);
     }
-    #noteInput::placeholder { color: var(--muted); font-weight: 400; }
+    .item-input::placeholder { color: var(--muted); font-weight: 400; }
 
     .clear-btn {
       width: 24px;
@@ -409,9 +449,41 @@
       place-items: center;
       cursor: pointer;
       flex-shrink: 0;
-      margin-top: 4px;
+      margin-top: 7px;
       font-size: 14px;
       line-height: 1;
+      transition: background 0.14s var(--ease), color 0.14s var(--ease);
+    }
+    .clear-btn:hover { background: var(--fill-strong); color: var(--text); }
+
+    .add-row-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 40px;
+      border-radius: 13px;
+      border: 1px dashed var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      transition: background 0.16s var(--ease), border-color 0.16s var(--ease), transform 0.14s var(--ease);
+    }
+    .add-row-btn:hover { background: var(--fill); border-color: var(--muted); }
+    .add-row-btn:active { transform: scale(0.985); }
+    .add-plus-circle {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--tint);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
     }
 
     .composer-footer {
@@ -1149,20 +1221,18 @@
     <!-- Studio Controls Inspector -->
     <section class="inspector">
 
-      <!-- Dictate & Message Composer -->
+      <!-- Dictate & Multi-Row Reminder Composer -->
       <div class="composer">
-        <div class="composer-row">
-          <button id="micBtn" type="button" class="mic-fab" aria-label="Dictate reminder">
-            <span class="pulse-ring"></span>
-            <svg id="micIcon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
-              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-              <line x1="12" y1="19" x2="12" y2="22"></line>
+        <div id="itemRows" class="item-rows"></div>
+
+        <button id="addRowBtn" type="button" class="add-row-btn">
+          <span class="add-plus-circle" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14"></path>
             </svg>
-          </button>
-          <textarea id="noteInput" rows="2" placeholder="Tap mic and say your reminder…"></textarea>
-          <button id="clearNoteBtn" type="button" class="clear-btn" aria-label="Clear note">×</button>
-        </div>
+          </span>
+          Add reminder
+        </button>
 
         <div class="composer-footer">
           <div class="composer-meta">
@@ -1187,8 +1257,8 @@
 
       <!-- Quick Sample Pills -->
       <div class="samples">
-        <button type="button" class="sample-pill" data-sample="Remember to hand in the papers tomorrow at noon">Papers tomorrow noon</button>
-        <button type="button" class="sample-pill" data-sample="Remind me to buy milk and eggs at 6:30 PM">Groceries 6:30 PM</button>
+        <button type="button" class="sample-pill" data-sample="Remember to hand in the papers tomorrow at noon">1 note</button>
+        <button type="button" class="sample-pill" data-samples='["Remember to hand in the papers tomorrow at noon","Remind me to buy milk and eggs at 6:30 PM","Call Mom tonight"]'>3-task list</button>
         <button type="button" class="sample-pill" data-sample="記得明天中午交報告">記得明天中午交報告</button>
       </div>
 
@@ -1300,6 +1370,16 @@
               <option value="700" selected>Bold</option>
               <option value="800">Heavy</option>
             </select>
+          </div>
+
+          <div class="row-stack">
+            <span class="row-label">List Marker (2+ items)</span>
+            <div class="mini-seg">
+              <button type="button" data-liststyle="check" class="liststyle-chip">Circle</button>
+              <button type="button" data-liststyle="bullet" class="liststyle-chip">Bullet</button>
+              <button type="button" data-liststyle="number" class="liststyle-chip">1. 2.</button>
+              <button type="button" data-liststyle="none" class="liststyle-chip">None</button>
+            </div>
           </div>
 
           <div class="row-stack">
@@ -1444,6 +1524,8 @@
     const HISTORY_KEY = 'locknote_pwa_history_v1';
     const DEFAULT_STATE = {
       note: 'Remember to hand in the papers tomorrow at noon',
+      items: ['Remember to hand in the papers tomorrow at noon'],
+      listStyle: 'check',
       smartCleanup: true, header: 'REMINDER', themeId: 'charcoal',
       bgColor: '#16191f', bgColor2: '#252a34', textColor: '#f5f3ee', accentColor: '#64d2ff',
       useGradient: true, cardStyle: 'none', photoDim: 45,
@@ -1452,28 +1534,54 @@
       showClockOverlay: true, showSafeZones: false, speechLang: 'en-US',
     };
 
-    let state = { ...DEFAULT_STATE };
+    let state = { ...DEFAULT_STATE, items: [...DEFAULT_STATE.items] };
     let historyItems = [];
     let bgImage = null;
     let recognition = null;
     let isListening = false;
+    let activeMicIndex = -1;
     let currentExportUrl = null;
     let currentExportFile = null;
     const $ = (id) => document.getElementById(id);
 
+    function getActiveItems() {
+      return (Array.isArray(state.items) ? state.items : []).map((t) => String(t || '').trim()).filter(Boolean);
+    }
+
+    function autoSize(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(110, Math.max(24, el.scrollHeight)) + 'px';
+    }
+
     function loadSaved() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) state = { ...DEFAULT_STATE, ...JSON.parse(raw) };
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...DEFAULT_STATE, ...parsed };
+          if (!Array.isArray(parsed.items) || parsed.items.length === 0) {
+            const legacy = typeof parsed.note === 'string' ? parsed.note.trim() : '';
+            state.items = legacy ? legacy.split('\n').map((s) => s.trim()).filter(Boolean) : [''];
+          }
+        }
+        if (!Array.isArray(state.items) || state.items.length === 0) state.items = [''];
         const h = localStorage.getItem(HISTORY_KEY);
         if (h) historyItems = JSON.parse(h) || [];
       } catch (e) {}
     }
-    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
-    function saveHistory(txt) {
-      const c = txt.trim();
-      if (!c) return;
-      historyItems = [{ text: c, ts: Date.now() }, ...historyItems.filter((i) => i.text !== c)].slice(0, 10);
+    function saveState() {
+      state.note = state.items.join('\n');
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+    function saveHistory(itemsList) {
+      const cleaned = (Array.isArray(itemsList) ? itemsList : [itemsList]).map((s) => String(s || '').trim()).filter(Boolean);
+      if (!cleaned.length) return;
+      const key = cleaned.join('\n');
+      const label = cleaned.length === 1 ? cleaned[0] : `${cleaned[0]}  (+${cleaned.length - 1} more)`;
+      historyItems = [
+        { items: cleaned, text: label, ts: Date.now() },
+        ...historyItems.filter((i) => (Array.isArray(i.items) ? i.items.join('\n') : i.text) !== key),
+      ].slice(0, 10);
       try { localStorage.setItem(HISTORY_KEY, JSON.stringify(historyItems)); } catch (e) {}
       renderHistory();
     }
@@ -1634,7 +1742,12 @@
       const clockBottom = h * 0.295;
       const bottomSafeTop = h * 0.845;
       const safeH = bottomSafeTop - clockBottom;
-      const { main, timeBadge, placeholder } = parseNote(state.note, state.smartCleanup);
+      const activeItems = getActiveItems();
+      const isMulti = activeItems.length >= 2;
+      const parsedItems = isMulti
+        ? activeItems.map((raw) => parseNote(raw, state.smartCleanup))
+        : [parseNote(activeItems[0] || '', state.smartCleanup)];
+
       const fam = getFont();
       const sf = w / 1179;
       const padXpx = w * (state.padX / 100);
@@ -1644,21 +1757,38 @@
         ? new Date().toLocaleDateString(state.speechLang === 'zh-TW' ? 'zh-TW' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase()
         : state.header;
 
-      let fs = state.fontSize * sf;
-      const minFs = 34 * sf;
+      const markerMode = isMulti ? (state.listStyle || 'check') : 'none';
       const lh = state.lineHeight / 100;
-      let lines = [], totalH = 0, hSize = 0, hGap = 0, bSize = 0, bGap = 0;
+      const startScale = isMulti ? Math.min(state.fontSize, 74) : state.fontSize;
+      let fs = startScale * sf;
+      const minFs = (isMulti ? 28 : 34) * sf;
+
+      let layoutRows = [];
+      let totalH = 0, hSize = 0, hGap = 0, markerColW = 0, rowGap = 0, bSize = 0, bGap = 0;
 
       while (fs >= minFs) {
         ctx.font = `${state.fontWeight} ${fs}px ${fam}`;
-        lines = wrapLines(ctx, main, maxTextW);
-        hSize = headerLabel ? Math.max(24 * sf, fs * 0.29) : 0;
-        hGap = headerLabel ? fontGap(fs, 0.44) : 0;
-        bSize = timeBadge ? Math.max(28 * sf, fs * 0.39) : 0;
-        bGap = timeBadge ? fs * 0.56 : 0;
-        totalH = hSize + hGap + lines.length * fs * lh + (timeBadge ? bGap + bSize * 1.9 : 0) + cPad * 2;
+        markerColW = markerMode === 'none' ? 0 : markerMode === 'number' ? fs * 1.18 : markerMode === 'check' ? fs * 1.0 : fs * 0.68;
+        const innerTextW = Math.max(100, maxTextW - markerColW);
+        rowGap = isMulti ? fs * 0.56 : 0;
+        bSize = Math.max(24 * sf, fs * (isMulti ? 0.36 : 0.39));
+        bGap = fs * (isMulti ? 0.24 : 0.56);
+        hSize = headerLabel ? Math.max(24 * sf, fs * (isMulti ? 0.32 : 0.29)) : 0;
+        hGap = headerLabel ? fontGap(fs, isMulti ? 0.54 : 0.44) : 0;
+
+        let bodyH = 0;
+        layoutRows = parsedItems.map((item) => {
+          const lines = wrapLines(ctx, item.main, innerTextW);
+          const textH = lines.length * fs * lh;
+          const badgeH = item.timeBadge ? bGap + bSize * 1.82 : 0;
+          const itemH = textH + badgeH;
+          bodyH += itemH;
+          return { ...item, lines, textH, badgeH, itemH };
+        });
+        if (isMulti) bodyH += rowGap * (layoutRows.length - 1);
+        totalH = hSize + hGap + bodyH + cPad * 2;
         if (totalH <= safeH * 0.92) break;
-        fs -= 4 * sf;
+        fs -= 3 * sf;
       }
 
       let top = h * (state.yPos / 100) - totalH / 2;
@@ -1696,58 +1826,106 @@
         ctx.restore();
       }
 
-      const ax = state.align === 'left' ? padXpx + cPad : state.align === 'right' ? w - padXpx - cPad : w / 2;
-      ctx.textAlign = state.align;
-      ctx.textBaseline = 'top';
+      // Use clean left alignment for multi-item lists that have markers
+      const effectiveAlign = (isMulti && markerMode !== 'none') ? 'left' : state.align;
+      const ax = effectiveAlign === 'left' ? padXpx + cPad : effectiveAlign === 'right' ? w - padXpx - cPad : w / 2;
       let y = top + cPad;
 
       if (headerLabel) {
+        ctx.save();
+        ctx.textAlign = effectiveAlign;
+        ctx.textBaseline = 'top';
         ctx.font = `700 ${hSize}px ${fam}`;
         ctx.fillStyle = state.accentColor;
         ctx.fillText(headerLabel.split('').join('\u200A'), ax, y);
+        ctx.restore();
         y += hSize + hGap;
       }
 
-      ctx.save();
-      ctx.font = `${state.fontWeight} ${fs}px ${fam}`;
-      ctx.fillStyle = placeholder ? hexToRgba(state.textColor, 0.42) : state.textColor;
-      if (bgImage && state.cardStyle === 'none') {
-        ctx.shadowColor = 'rgba(0,0,0,0.58)';
-        ctx.shadowBlur = 22 * sf;
-        ctx.shadowOffsetY = 5 * sf;
-      }
-      for (const l of lines) {
-        ctx.fillText(l, ax, y);
-        y += fs * lh;
-      }
-      ctx.restore();
-
-      if (timeBadge) {
-        y += bGap - (fs * (lh - 1)) * 0.4;
+      const drawTimePill = (label, anchorX, pillY, alignMode, maxW) => {
         ctx.save();
         ctx.font = `600 ${bSize}px ${fam}`;
         const iconR = bSize * 0.42;
         const iconGap = bSize * 0.36;
-        const tw = ctx.measureText(timeBadge).width;
-        const pH = bSize * 1.88;
-        const pW = Math.min(maxTextW, iconR * 2 + iconGap + tw + bSize * 1.5);
-        const pX = state.align === 'left' ? ax : state.align === 'right' ? ax - pW : ax - pW / 2;
-        roundRect(ctx, pX, y, pW, pH, pH / 2);
+        const tw = ctx.measureText(label).width;
+        const pH = bSize * 1.82;
+        const pW = Math.min(maxW, iconR * 2 + iconGap + tw + bSize * 1.45);
+        const pX = alignMode === 'left' ? anchorX : alignMode === 'right' ? anchorX - pW : anchorX - pW / 2;
+        roundRect(ctx, pX, pillY, pW, pH, pH / 2);
         ctx.fillStyle = hexToRgba(state.accentColor, isLight(state.bgColor) ? 0.14 : 0.2);
         ctx.fill();
-        ctx.lineWidth = 2.5 * sf;
-        ctx.strokeStyle = hexToRgba(state.accentColor, 0.48);
+        ctx.lineWidth = 2.2 * sf;
+        ctx.strokeStyle = hexToRgba(state.accentColor, 0.46);
         ctx.stroke();
 
         const contentW = iconR * 2 + iconGap + tw;
         const startX = pX + (pW - contentW) / 2;
-        drawVectorClock(ctx, startX + iconR, y + pH / 2, iconR, state.accentColor, Math.max(2.2, bSize * 0.085));
+        drawVectorClock(ctx, startX + iconR, pillY + pH / 2, iconR, state.accentColor, Math.max(2, bSize * 0.085));
         ctx.fillStyle = state.accentColor;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillText(timeBadge, startX + iconR * 2 + iconGap, y + pH / 2 + 1 * sf);
+        ctx.fillText(label, startX + iconR * 2 + iconGap, pillY + pH / 2 + 1 * sf);
         ctx.restore();
-      }
+      };
+
+      const textStartX = (isMulti && markerMode !== 'none') ? padXpx + cPad + markerColW : ax;
+      const innerMaxW = maxTextW - markerColW;
+
+      layoutRows.forEach((row, idx) => {
+        // Draw marker for multi-row list
+        if (isMulti && markerMode !== 'none') {
+          const firstLineCenterY = y + fs * lh * 0.44;
+          const markerBaseX = padXpx + cPad;
+          ctx.save();
+          if (markerMode === 'check') {
+            const r = fs * 0.30;
+            ctx.beginPath();
+            ctx.arc(markerBaseX + r + 2 * sf, firstLineCenterY, r, 0, Math.PI * 2);
+            ctx.lineWidth = Math.max(3, fs * 0.075);
+            ctx.strokeStyle = state.accentColor;
+            ctx.stroke();
+          } else if (markerMode === 'bullet') {
+            const r = fs * 0.17;
+            ctx.beginPath();
+            ctx.arc(markerBaseX + fs * 0.22, firstLineCenterY, r, 0, Math.PI * 2);
+            ctx.fillStyle = state.accentColor;
+            ctx.fill();
+          } else if (markerMode === 'number') {
+            ctx.font = `700 ${fs * 0.88}px ${fam}`;
+            ctx.fillStyle = state.accentColor;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillText(`${idx + 1}.`, markerBaseX, y + fs * 0.06);
+          }
+          ctx.restore();
+        }
+
+        // Draw item text lines
+        ctx.save();
+        ctx.textAlign = effectiveAlign;
+        ctx.textBaseline = 'top';
+        ctx.font = `${state.fontWeight} ${fs}px ${fam}`;
+        ctx.fillStyle = row.placeholder ? hexToRgba(state.textColor, 0.42) : state.textColor;
+        if (bgImage && state.cardStyle === 'none') {
+          ctx.shadowColor = 'rgba(0,0,0,0.58)';
+          ctx.shadowBlur = 22 * sf;
+          ctx.shadowOffsetY = 5 * sf;
+        }
+        let lineY = y;
+        for (const l of row.lines) {
+          ctx.fillText(l, textStartX, lineY);
+          lineY += fs * lh;
+        }
+        ctx.restore();
+
+        // Draw optional time pill
+        if (row.timeBadge) {
+          const pillY = lineY + bGap - (fs * (lh - 1)) * 0.35;
+          drawTimePill(row.timeBadge, textStartX, pillY, effectiveAlign, innerMaxW);
+        }
+
+        y += row.itemH + (isMulti && idx < layoutRows.length - 1 ? rowGap : 0);
+      });
 
       if (overlays && state.showSafeZones) {
         ctx.save();
@@ -1889,7 +2067,7 @@
     }
 
     async function exportWallpaper() {
-      saveHistory(state.note);
+      saveHistory(state.items);
       const { blob, dataUrl } = await cleanBlob();
       const name = `locknote-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.png`;
       setExportModalImage(blob, dataUrl, name);
@@ -1941,6 +2119,195 @@
       }
     }
 
+    function stopSpeech() {
+      if (recognition) {
+        try { recognition.stop(); } catch (e) {}
+      }
+      isListening = false;
+      activeMicIndex = -1;
+      document.querySelectorAll('.item-row .mic-fab').forEach((b) => b.classList.remove('listening'));
+      $('speechStatus').textContent = '';
+    }
+
+    function toggleSpeechForRow(idx) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const status = $('speechStatus');
+      if (!SR) {
+        const inp = document.querySelector(`.item-input[data-idx="${idx}"]`);
+        if (inp) inp.focus();
+        showToast('Tap the mic key on your keyboard');
+        return;
+      }
+
+      if (isListening && activeMicIndex === idx) {
+        stopSpeech();
+        return;
+      }
+
+      if (isListening) stopSpeech();
+
+      const targetIdx = idx;
+      recognition = new SR();
+      recognition.lang = state.speechLang;
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      let finalText = '';
+
+      recognition.onstart = () => {
+        isListening = true;
+        activeMicIndex = targetIdx;
+        document.querySelectorAll('.item-row .mic-fab').forEach((b) => {
+          b.classList.toggle('listening', Number(b.dataset.idx) === targetIdx);
+        });
+        status.textContent = state.items.length > 1 ? `Listening #${targetIdx + 1}…` : 'Listening…';
+      };
+
+      recognition.onresult = (e) => {
+        let interim = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
+          else interim += e.results[i][0].transcript;
+        }
+        const combined = (finalText + interim).trim();
+        if (combined && targetIdx < state.items.length) {
+          state.items[targetIdx] = combined;
+          const inp = document.querySelector(`.item-input[data-idx="${targetIdx}"]`);
+          if (inp) { inp.value = combined; autoSize(inp); }
+          updatePreview();
+        }
+      };
+
+      recognition.onerror = (e) => {
+        if (activeMicIndex === targetIdx) {
+          status.textContent = e.error === 'not-allowed' ? 'Mic blocked' : '';
+          if (e.error === 'not-allowed') showToast('Allow mic or use keyboard dictation');
+        }
+      };
+
+      recognition.onend = () => {
+        const wasTarget = activeMicIndex === targetIdx;
+        if (wasTarget) {
+          isListening = false;
+          activeMicIndex = -1;
+          document.querySelectorAll('.item-row .mic-fab').forEach((b) => b.classList.remove('listening'));
+          status.textContent = finalText.trim() ? 'Captured' : '';
+          if (finalText.trim()) setTimeout(() => { if (!isListening) status.textContent = ''; }, 1600);
+        }
+      };
+
+      try {
+        recognition.start();
+      } catch (err) {
+        showToast('Use keyboard dictation');
+      }
+    }
+
+    function addReminderRow(focusNew = true) {
+      state.items.push('');
+      renderItemRows();
+      updatePreview();
+      if (focusNew) {
+        const idx = state.items.length - 1;
+        const inp = document.querySelector(`.item-input[data-idx="${idx}"]`);
+        if (inp) {
+          inp.focus();
+          inp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+    }
+
+    function removeReminderRow(idx) {
+      if (isListening && activeMicIndex === idx) stopSpeech();
+      else if (isListening && activeMicIndex > idx) activeMicIndex -= 1;
+
+      if (state.items.length <= 1) {
+        state.items = [''];
+      } else {
+        state.items.splice(idx, 1);
+      }
+      renderItemRows();
+      updatePreview();
+    }
+
+    function renderItemRows() {
+      const container = $('itemRows');
+      container.innerHTML = '';
+      if (!Array.isArray(state.items) || state.items.length === 0) state.items = [''];
+      const multi = state.items.length > 1;
+
+      state.items.forEach((val, idx) => {
+        const row = document.createElement('div');
+        row.className = 'item-row';
+
+        // Per-row mic button
+        const micWrap = document.createElement('div');
+        micWrap.className = 'row-mic-wrap';
+        const micBtn = document.createElement('button');
+        micBtn.type = 'button';
+        micBtn.dataset.idx = String(idx);
+        micBtn.className = 'mic-fab' + (isListening && activeMicIndex === idx ? ' listening' : '');
+        micBtn.setAttribute('aria-label', `Dictate reminder ${idx + 1}`);
+        micBtn.innerHTML = `
+          <span class="pulse-ring"></span>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="22"></line>
+          </svg>
+        `;
+        micBtn.onclick = () => toggleSpeechForRow(idx);
+        micWrap.appendChild(micBtn);
+
+        // Text body
+        const body = document.createElement('div');
+        body.className = 'item-body';
+        if (multi) {
+          const meta = document.createElement('div');
+          meta.className = 'item-meta';
+          meta.textContent = `Reminder ${idx + 1}`;
+          body.appendChild(meta);
+        }
+
+        const ta = document.createElement('textarea');
+        ta.rows = 1;
+        ta.dataset.idx = String(idx);
+        ta.className = 'item-input';
+        ta.value = val;
+        ta.placeholder = idx === 0
+          ? 'Tap mic and say your reminder…'
+          : `Dictate or type reminder ${idx + 1}…`;
+        ta.oninput = (e) => {
+          state.items[idx] = e.target.value;
+          autoSize(e.target);
+          updatePreview();
+        };
+        ta.onkeydown = (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            if (idx === state.items.length - 1) {
+              addReminderRow(true);
+            } else {
+              const next = document.querySelector(`.item-input[data-idx="${idx + 1}"]`);
+              if (next) next.focus();
+            }
+          }
+        };
+        body.appendChild(ta);
+
+        // Clear / remove button
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'clear-btn';
+        del.setAttribute('aria-label', multi ? `Remove reminder ${idx + 1}` : 'Clear reminder');
+        del.textContent = '×';
+        del.onclick = () => removeReminderRow(idx);
+
+        row.append(micWrap, body, del);
+        container.appendChild(row);
+        autoSize(ta);
+      });
+    }
+
     function renderHistory() {
       const list = $('historyList');
       const count = $('historyCount');
@@ -1962,10 +2329,11 @@
         l.className = 'history-load';
         l.textContent = item.text;
         l.onclick = () => {
-          state.note = item.text;
-          $('noteInput').value = item.text;
+          stopSpeech();
+          state.items = Array.isArray(item.items) && item.items.length ? [...item.items] : [item.text];
+          renderItemRows();
           updatePreview();
-          showToast('Loaded note');
+          showToast(state.items.length > 1 ? `Loaded ${state.items.length} reminders` : 'Loaded note');
         };
         const d = document.createElement('button');
         d.type = 'button';
@@ -1983,7 +2351,6 @@
     }
 
     function syncInputs() {
-      $('noteInput').value = state.note;
       $('smartCleanup').checked = state.smartCleanup;
       $('speechLang').value = state.speechLang;
       $('toggleClockBtn').setAttribute('aria-pressed', String(state.showClockOverlay));
@@ -2005,54 +2372,12 @@
       $('padX').value = state.padX;
       $('padXVal').textContent = `${state.padX}%`;
       document.querySelectorAll('.header-chip').forEach((b) => b.classList.toggle('active', b.dataset.header === state.header));
+      document.querySelectorAll('.liststyle-chip').forEach((b) => b.classList.toggle('active', b.dataset.liststyle === (state.listStyle || 'check')));
       document.querySelectorAll('.align-btn').forEach((b) => b.classList.toggle('active', b.dataset.align === state.align));
     }
 
-    function setupSpeech() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      const micBtn = $('micBtn');
-      const status = $('speechStatus');
-      if (!SR) {
-        micBtn.onclick = () => { $('noteInput').focus(); showToast('Tap the mic key on your keyboard'); };
-        return;
-      }
-      micBtn.onclick = () => {
-        if (isListening && recognition) { recognition.stop(); return; }
-        recognition = new SR();
-        recognition.lang = state.speechLang;
-        recognition.interimResults = true;
-        recognition.continuous = false;
-        let finalText = '';
-        recognition.onstart = () => {
-          isListening = true;
-          micBtn.classList.add('listening');
-          status.textContent = 'Listening…';
-        };
-        recognition.onresult = (e) => {
-          let interim = '';
-          for (let i = e.resultIndex; i < e.results.length; i++) {
-            if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
-            else interim += e.results[i][0].transcript;
-          }
-          const combined = (finalText + interim).trim();
-          if (combined) { state.note = combined; $('noteInput').value = combined; updatePreview(); }
-        };
-        recognition.onerror = (e) => {
-          status.textContent = e.error === 'not-allowed' ? 'Mic blocked' : '';
-          if (e.error === 'not-allowed') showToast('Allow mic or use keyboard dictation');
-        };
-        recognition.onend = () => {
-          isListening = false;
-          micBtn.classList.remove('listening');
-          status.textContent = finalText.trim() ? 'Captured' : '';
-          if (finalText.trim()) setTimeout(() => { if (!isListening) status.textContent = ''; }, 1600);
-        };
-        try { recognition.start(); } catch (err) { showToast('Use keyboard dictation'); }
-      };
-    }
-
     function bindEvents() {
-      $('noteInput').oninput = (e) => { state.note = e.target.value; updatePreview(); };
+      $('addRowBtn').onclick = () => addReminderRow(true);
       $('smartCleanup').onchange = (e) => { state.smartCleanup = e.target.checked; updatePreview(); };
       $('speechLang').onchange = (e) => { state.speechLang = e.target.value; updatePreview(); };
       $('toggleClockBtn').onclick = () => {
@@ -2065,9 +2390,18 @@
         syncInputs();
         updatePreview();
       };
-      $('clearNoteBtn').onclick = () => { state.note = ''; $('noteInput').value = ''; $('noteInput').focus(); updatePreview(); };
       document.querySelectorAll('.header-chip').forEach((b) => b.onclick = () => { state.header = b.dataset.header; syncInputs(); updatePreview(); });
-      document.querySelectorAll('.sample-pill').forEach((b) => b.onclick = () => { state.note = b.dataset.sample; $('noteInput').value = state.note; updatePreview(); });
+      document.querySelectorAll('.liststyle-chip').forEach((b) => b.onclick = () => { state.listStyle = b.dataset.liststyle; syncInputs(); updatePreview(); });
+      document.querySelectorAll('.sample-pill').forEach((b) => b.onclick = () => {
+        stopSpeech();
+        if (b.dataset.samples) {
+          try { state.items = JSON.parse(b.dataset.samples); } catch (e) { state.items = [b.textContent]; }
+        } else {
+          state.items = [b.dataset.sample];
+        }
+        renderItemRows();
+        updatePreview();
+      });
 
       document.querySelectorAll('.seg-btn').forEach((b) => b.onclick = () => {
         const target = b.dataset.tab;
@@ -2133,7 +2467,7 @@
       };
     }
 
-    loadSaved(); syncInputs(); renderSwatches(); renderFonts(); renderHistory(); bindEvents(); setupSpeech(); updatePreview();
+    loadSaved(); syncInputs(); renderItemRows(); renderSwatches(); renderFonts(); renderHistory(); bindEvents(); updatePreview();
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
     }
