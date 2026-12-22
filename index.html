@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>LockNote — Voice to Lock Screen Wallpaper</title>
+  <meta name="description" content="Turn voice dictation into clean, clock-safe iPhone and Android Lock Screen reminder wallpapers." />
+  <meta name="theme-color" content="#0d0f12" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f5f4f0" media="(prefers-color-scheme: light)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LockNote" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #f5f4f0;
+      --surface: #ffffff;
+      --surface-2: #eceae3;
+      --border: rgba(20, 20, 22, 0.12);
+      --text: #141518;
+      --muted: #5d6068;
+      --primary: #111827;
+      --primary-fg: #ffffff;
+      --success: #15803d;
+      --warning: #b45309;
+      --danger: #dc2626;
+      --radius: 16px;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d0f12;
+        --surface: #16191f;
+        --surface-2: #22262f;
+        --border: rgba(255, 255, 255, 0.12);
+        --text: #f4f4f5;
+        --muted: #9ca3af;
+        --primary: #f4f4f5;
+        --primary-fg: #0d0f12;
+        --success: #4ade80;
+        --warning: #fbbf24;
+        --danger: #f87171;
+        color-scheme: dark;
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, select, input, textarea { font: inherit; color: inherit; }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: calc(14px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));
+    }
+    @media (min-width: 640px) {
+      .container { padding-bottom: 32px; }
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: var(--primary); color: var(--primary-fg);
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { margin: 0; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 9px 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface); font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 10px; }
+    .grid-main { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
+    @media (min-width: 900px) {
+      .grid-main { grid-template-columns: 360px 1fr; }
+      .preview-col { position: sticky; top: 18px; }
+    }
+    .preview-col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .preview-toggles, .preview-meta {
+      width: 100%; max-width: 295px; display: flex; justify-content: space-between;
+      align-items: center; font-size: 12px; color: var(--muted);
+    }
+    .preview-toggles label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+    .phone-frame {
+      width: 256px; border-radius: 40px; padding: 9px; background: var(--surface-2);
+      box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.42), 0 0 0 1px var(--border);
+    }
+    @media (min-width: 640px) { .phone-frame { width: 288px; } }
+    #previewCanvas { width: 100%; display: block; border-radius: 31px; }
+    .desktop-actions { display: none; width: 100%; max-width: 295px; gap: 8px; padding-top: 4px; }
+    @media (min-width: 640px) { .desktop-actions { display: flex; } }
+    .controls-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .card-head h2 { margin: 0; font-size: 14px; font-weight: 700; }
+    select, textarea, input[type="color"] {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 8px 10px; font-size: 13px;
+    }
+    textarea { width: 100%; resize: none; min-height: 78px; line-height: 1.4; }
+    textarea:focus, select:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
+    input[type="range"] { width: 100%; accent-color: var(--primary); }
+    input[type="color"] { width: 100%; height: 38px; padding: 2px; cursor: pointer; }
+    .dictate-row { display: flex; gap: 10px; align-items: stretch; }
+    .mic-wrap { position: relative; flex-shrink: 0; }
+    .mic-btn {
+      position: relative; width: 66px; height: 100%; min-height: 78px;
+      border-radius: 15px; border: none; background: var(--primary); color: var(--primary-fg);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .mic-btn.listening { background: var(--danger); color: #fff; }
+    .pulse-ring {
+      position: absolute; inset: 0; border-radius: 15px; background: var(--danger);
+      pointer-events: none; animation: pulseRing 1.3s ease-out infinite;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      75% { transform: scale(1.24); opacity: 0; }
+      100% { transform: scale(1.24); opacity: 0; }
+    }
+    .row-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+    .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .chip {
+      padding: 4px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); font-size: 12px; cursor: pointer; white-space: nowrap;
+    }
+    .chip.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .sample-strip { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .sample-btn {
+      flex-shrink: 0; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg); font-size: 12px; cursor: pointer;
+    }
+    .tabs { display: flex; gap: 4px; overflow-x: auto; }
+    .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    @media (min-width: 640px) { .swatches { grid-template-columns: repeat(8, 1fr); } }
+    .swatch {
+      height: 40px; border-radius: 11px; border: 1px solid var(--border);
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .swatch.active { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 520px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+    .grid-3 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (min-width: 520px) { .grid-3 { grid-template-columns: repeat(3, 1fr); } }
+    .field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
+    .field-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; color: var(--text); }
+    .font-card {
+      padding: 10px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); text-align: left; cursor: pointer;
+    }
+    .font-card.active { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+    .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .upload-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--border);
+      background: var(--bg); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .history-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 11px; border-radius: 11px; border: 1px solid var(--border); background: var(--bg);
+    }
+    .history-item button.load {
+      background: none; border: none; text-align: left; flex: 1; min-width: 0;
+      font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+    }
+    .history-item button.del {
+      background: none; border: none; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; padding: 0 4px;
+    }
+    .mobile-bar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      display: flex; gap: 8px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      background: var(--surface); border-top: 1px solid var(--border);
+    }
+    @media (min-width: 640px) { .mobile-bar { display: none; } }
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.72);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      max-width: 400px; width: 100%; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal h3 { margin: 0; font-size: 16px; }
+    .modal img { width: 186px; margin: 0 auto; border-radius: 18px; border: 1px solid var(--border); }
+    .steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+    .steps li { display: flex; gap: 10px; }
+    .step-num {
+      width: 22px; height: 22px; border-radius: 50%; background: var(--primary); color: var(--primary-fg);
+      display: grid; place-items: center; font-size: 12px; font-weight: 700; flex-shrink: 0; margin-top: 1px;
+    }
+    .toast {
+      position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      z-index: 60; padding: 8px 16px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--text); color: var(--bg); box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+    .hidden { display: none !important; }
+    .status-ok { color: var(--success); font-weight: 600; }
+    .status-warn { color: var(--warning); font-weight: 600; }
+    .muted { color: var(--muted); font-size: 12px; margin: 0; }
+    .divider { border-top: 1px solid var(--border); padding-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="2" width="12" height="20" rx="3"></rect>
+            <path d="M9 11h6"></path>
+            <path d="M9 14h4"></path>
+          </svg>
+        </div>
+        <div style="min-width:0">
+          <h1>LockNote</h1>
+          <p>Dictate a reminder → clock-safe lock screen wallpaper</p>
+        </div>
+      </div>
+      <button id="openShortcutBtn" type="button" class="btn btn-sm">⚡ 1-Tap Auto-Set</button>
+    </header>
+
+    <main class="grid-main">
+      <!-- Live Phone Preview -->
+      <section class="preview-col">
+        <div class="preview-toggles">
+          <label><input id="showClockOverlay" type="checkbox" checked /> iPhone Clock</label>
+          <label><input id="showSafeZones" type="checkbox" /> Safe Zones</label>
+        </div>
+        <div class="phone-frame">
+          <canvas id="previewCanvas"></canvas>
+        </div>
+        <div class="preview-meta">
+          <span id="resolutionReadout" class="mono">1179 × 2556 px</span>
+          <span id="safeZoneStatus" class="status-ok">Clock-safe</span>
+        </div>
+        <div class="desktop-actions">
+          <button id="saveBtnDesktop" type="button" class="btn btn-primary" style="flex:1">Save Wallpaper</button>
+          <button id="shareBtnDesktop" type="button" class="btn" title="Share / Shortcut">Share</button>
+        </div>
+      </section>
+
+      <!-- Controls -->
+      <section class="controls-col">
+        <!-- 1. Dictate / Message -->
+        <div class="card">
+          <div class="card-head">
+            <h2>1. Dictate or Type Note</h2>
+            <select id="speechLang" aria-label="Dictation language" style="padding:5px 8px;font-size:12px">
+              <option value="en-US">English (US)</option>
+              <option value="zh-TW">繁體中文 (台灣)</option>
+              <option value="zh-CN">简体中文</option>
+              <option value="ja-JP">日本語</option>
+            </select>
+          </div>
+
+          <div class="dictate-row">
+            <div class="mic-wrap">
+              <span id="micPulse" class="pulse-ring hidden"></span>
+              <button id="micBtn" type="button" class="mic-btn">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                  <line x1="12" y1="19" x2="12" y2="23"></line>
+                  <line x1="8" y1="23" x2="16" y2="23"></line>
+                </svg>
+                <span id="micLabel">Speak</span>
+              </button>
+            </div>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+              <textarea id="noteInput" placeholder="Say: Remember to hand in the papers tomorrow at noon…"></textarea>
+              <div class="row-wrap">
+                <label style="display:inline-flex;align-items:center;gap:6px;color:var(--muted);cursor:pointer">
+                  <input id="smartCleanup" type="checkbox" checked />
+                  Smart-clean &amp; highlight time
+                </label>
+                <span id="speechStatus" class="muted"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="row-wrap divider">
+            <div class="chips">
+              <span class="muted">Header:</span>
+              <button type="button" data-header="REMINDER" class="chip header-chip">REMINDER</button>
+              <button type="button" data-header="TODAY" class="chip header-chip">TODAY</button>
+              <button type="button" data-header="DATE" class="chip header-chip">Date</button>
+              <button type="button" data-header="" class="chip header-chip">None</button>
+            </div>
+            <button id="clearNoteBtn" type="button" style="background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer">Clear</button>
+          </div>
+
+          <div class="sample-strip">
+            <span class="muted" style="flex-shrink:0">Try:</span>
+            <button type="button" data-sample="Remember to hand in the papers tomorrow at noon" class="sample-btn">Papers tomorrow at noon</button>
+            <button type="button" data-sample="Remind me to buy milk and eggs after work at 6:30 PM" class="sample-btn">Groceries 6:30 PM</button>
+            <button type="button" data-sample="記得明天中午交報告" class="sample-btn">記得明天中午交報告</button>
+          </div>
+        </div>
+
+        <!-- 2. Style & Fit -->
+        <div class="card">
+          <div class="card-head">
+            <h2>2. Customize Look &amp; Fit</h2>
+            <div class="tabs" role="tablist">
+              <button type="button" role="tab" data-tab="style" class="chip tab-btn active">Colors</button>
+              <button type="button" role="tab" data-tab="type" class="chip tab-btn">Font &amp; Size</button>
+              <button type="button" role="tab" data-tab="screen" class="chip tab-btn">Phone &amp; Fit</button>
+            </div>
+          </div>
+
+          <!-- Colors -->
+          <div id="tab-style" style="display:flex;flex-direction:column;gap:14px">
+            <div>
+              <div class="field-head" style="margin-bottom:8px">
+                <span>Theme Preset</span>
+                <button id="removeBgPhotoBtn" type="button" class="hidden" style="background:none;border:none;color:var(--danger);font-size:12px;cursor:pointer">Remove photo</button>
+              </div>
+              <div id="themeSwatches" class="swatches"></div>
+            </div>
+
+            <div class="grid-3">
+              <label class="field">Background<input id="bgColorPicker" type="color" value="#15181c" /></label>
+              <label class="field">Text<input id="textColorPicker" type="color" value="#f5f3ee" /></label>
+              <label class="field">Time / Accent<input id="accentColorPicker" type="color" value="#38bdf8" /></label>
+            </div>
+
+            <div class="grid-2">
+              <label class="upload-btn">
+                Use Own Photo Background
+                <input id="bgPhotoInput" type="file" accept="image/*" class="hidden" />
+              </label>
+              <label class="field">
+                Note Card Style
+                <select id="cardStyle">
+                  <option value="none">Clean Text (No box)</option>
+                  <option value="glass">Frosted Card (Great on photos)</option>
+                  <option value="solid">Pinned Note Card</option>
+                  <option value="border">Minimal Outline</option>
+                </select>
+              </label>
+            </div>
+
+            <div id="photoDimRow" class="hidden field">
+              <div class="field-head"><span>Photo Dim Overlay</span><span id="photoDimVal" class="mono">45%</span></div>
+              <input id="photoDim" type="range" min="0" max="85" value="45" />
+            </div>
+          </div>
+
+          <!-- Font & Size -->
+          <div id="tab-type" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+            <div>
+              <div class="field-head" style="margin-bottom:8px"><span>Font Family</span></div>
+              <div id="fontGrid" class="grid-3"></div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <div class="field-head"><span>Word Size</span><span id="fontSizeVal" class="mono">88 px</span></div>
+                <input id="fontSize" type="range" min="40" max="148" value="88" />
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Line Spacing</span><span id="lineHeightVal" class="mono">1.28×</span></div>
+                <input id="lineHeight" type="range" min="105" max="175" value="128" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <span>Alignment</span>
+                <div class="seg">
+                  <button type="button" data-align="left" class="chip align-btn">Left</button>
+                  <button type="button" data-align="center" class="chip align-btn">Center</button>
+                  <button type="button" data-align="right" class="chip align-btn">Right</button>
+                </div>
+              </div>
+              <label class="field">
+                Font Weight
+                <select id="fontWeight">
+                  <option value="500">Medium (500)</option>
+                  <option value="600">Semibold (600)</option>
+                  <option value="700" selected>Bold (700)</option>
+                  <option value="800">Extra Bold (800)</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <!-- Phone & Fit -->
+          <div id="tab-screen" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+            <label class="field">
+              Phone Screen Size
+              <select id="devicePreset">
+                <option value="1179x2556">iPhone 14 Pro / 15 / 15 Pro / 16 (1179 × 2556)</option>
+                <option value="1206x2622">iPhone 16 Pro / 17 (1206 × 2622)</option>
+                <option value="1290x2796">iPhone 14/15 Pro Max / 15/16 Plus (1290 × 2796)</option>
+                <option value="1320x2868">iPhone 16 Pro Max / 17 Pro Max (1320 × 2868)</option>
+                <option value="1080x2340">iPhone Mini (1080 × 2340)</option>
+                <option value="1080x2400">Standard Android 20:9 (1080 × 2400)</option>
+              </select>
+            </label>
+            <p class="muted">Matches native phone aspect ratio so iOS won't crop or blur the top edge behind the clock.</p>
+            <div class="field">
+              <div class="field-head"><span>Vertical Position (safe zone)</span><span id="yPosVal" class="mono">52%</span></div>
+              <input id="yPos" type="range" min="36" max="76" value="52" />
+              <div class="seg" style="margin-top:4px">
+                <button type="button" data-ypos="40" class="chip ypos-btn">Below Clock</button>
+                <button type="button" data-ypos="54" class="chip ypos-btn">Center</button>
+                <button type="button" data-ypos="70" class="chip ypos-btn">Lower</button>
+              </div>
+            </div>
+            <div class="field">
+              <div class="field-head"><span>Side Margin</span><span id="padXVal" class="mono">10%</span></div>
+              <input id="padX" type="range" min="6" max="18" value="10" />
+            </div>
+          </div>
+        </div>
+
+        <!-- History -->
+        <div id="historySection" class="card hidden">
+          <div class="card-head">
+            <h2>Recent Saved Notes</h2>
+            <button id="clearHistoryBtn" type="button" style="background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer">Clear all</button>
+          </div>
+          <div id="historyList" style="display:flex;flex-direction:column;gap:6px"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile Sticky Bar -->
+  <div class="mobile-bar">
+    <button id="saveBtnMobile" type="button" class="btn btn-primary" style="flex:1">Save Wallpaper</button>
+    <button id="shareBtnMobile" type="button" class="btn">Share</button>
+  </div>
+
+  <!-- Export Modal -->
+  <div id="exportModal" class="modal-backdrop hidden">
+    <div class="modal" style="text-align:center">
+      <div class="card-head">
+        <h3>Wallpaper Ready</h3>
+        <button id="closeExportModal" type="button" class="btn btn-sm">Close</button>
+      </div>
+      <img id="exportImage" alt="Generated Lock Screen Wallpaper" style="-webkit-touch-callout:default" />
+      <p class="muted"><strong>iPhone:</strong> Tap <strong>Share / Save to Photos</strong> below (or <strong>press &amp; hold</strong> the image → <strong>Add to Photos</strong>). Pick your <em>Set LockNote</em> Shortcut in the Share Sheet to auto-set the wallpaper in 1 tap.</p>
+      <button id="modalShareBtn" type="button" class="btn btn-primary">Share / Save to Photos</button>
+      <div style="display:flex;gap:8px">
+        <a id="openImageLink" target="_blank" rel="noopener" class="btn" style="flex:1;text-decoration:none">Open Image</a>
+        <a id="downloadLink" download="locknote-wallpaper.png" class="btn" style="flex:1;text-decoration:none">Download PNG</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- iOS Shortcut Modal -->
+  <div id="shortcutModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="card-head">
+        <h3>Auto-Set Wallpaper on iPhone</h3>
+        <button id="closeShortcutModal" type="button" class="btn btn-sm">Close</button>
+      </div>
+      <p class="muted">Apple blocks apps &amp; websites from silently replacing the Lock Screen—set up this free 1-time Shortcut for 1-tap updates.</p>
+      <ol class="steps">
+        <li><span class="step-num">1</span><span>Open Apple's <strong>Shortcuts</strong> app → tap <strong>+</strong> → name it <strong>Set LockNote</strong>.</span></li>
+        <li><span class="step-num">2</span><span>Add <strong>Get Latest Photos</strong> (limit: <strong>1</strong>) — or turn on <strong>Show in Share Sheet</strong> (Images).</span></li>
+        <li><span class="step-num">3</span><span>Add <strong>Set Wallpaper Photo</strong> → pick <strong>Lock Screen</strong> only → turn <strong>OFF</strong> <em>Show Preview</em> and <em>Crop to Subject</em>.</span></li>
+        <li><span class="step-num">4</span><span>Keep <strong>Extend Wallpaper</strong> off in iOS so your note stays sharp and unblurred.</span></li>
+      </ol>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const THEMES = [
+      { id: 'obsidian', name: 'OLED Black', bg: '#000000', bg2: '#0b0c10', text: '#f4f4f5', accent: '#f59e0b' },
+      { id: 'charcoal', name: 'Charcoal', bg: '#15181c', bg2: '#232830', text: '#f5f3ee', accent: '#38bdf8' },
+      { id: 'paper', name: 'Warm Paper', bg: '#f6f1e7', bg2: '#ece4d3', text: '#1c1917', accent: '#b45309' },
+      { id: 'forest', name: 'Deep Forest', bg: '#0d211b', bg2: '#16352b', text: '#ecfdf5', accent: '#6ee7b7' },
+      { id: 'navy', name: 'Midnight', bg: '#0f172a', bg2: '#1e293b', text: '#f8fafc', accent: '#93c5fd' },
+      { id: 'clay', name: 'Terracotta', bg: '#3f1d18', bg2: '#5c2a22', text: '#fef3c7', accent: '#fbbf24' },
+      { id: 'sage', name: 'Soft Sage', bg: '#dce5dc', bg2: '#cbd7cb', text: '#1f2d21', accent: '#2f6f44' },
+      { id: 'sand', name: 'Sand', bg: '#e9dec9', bg2: '#d8c9ae', text: '#2b241d', accent: '#9a3412' },
+    ];
+    const FONTS = [
+      { id: 'sans', name: 'Clean Sans', family: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif' },
+      { id: 'serif', name: 'Editorial', family: '"New York", "Iowan Old Style", Georgia, "Noto Serif TC", serif' },
+      { id: 'rounded', name: 'Soft Round', family: '"SF Pro Rounded", "Arial Rounded MT Bold", "PingFang TC", system-ui, sans-serif' },
+      { id: 'condensed', name: 'Condensed', family: '"Avenir Next Condensed", "Arial Narrow", "PingFang TC", sans-serif' },
+      { id: 'mono', name: 'Typewriter', family: '"SF Mono", ui-monospace, Menlo, Consolas, monospace' },
+      { id: 'note', name: 'Handwritten', family: '"Noteworthy", "Bradley Hand", "Marker Felt", "PingFang TC", cursive' },
+    ];
+
+    const STORAGE_KEY = 'locknote_pwa_state_v1';
+    const HISTORY_KEY = 'locknote_pwa_history_v1';
+    const DEFAULT_STATE = {
+      note: 'Remember to hand in the papers tomorrow at noon',
+      smartCleanup: true, header: 'REMINDER', themeId: 'charcoal',
+      bgColor: '#15181c', bgColor2: '#232830', textColor: '#f5f3ee', accentColor: '#38bdf8',
+      useGradient: true, cardStyle: 'none', photoDim: 45,
+      fontId: 'sans', fontSize: 88, fontWeight: '700', lineHeight: 128, align: 'center',
+      device: '1179x2556', yPos: 52, padX: 10,
+      showClockOverlay: true, showSafeZones: false, speechLang: 'en-US',
+    };
+
+    let state = { ...DEFAULT_STATE };
+    let historyItems = [];
+    let bgImage = null;
+    let recognition = null;
+    let isListening = false;
+    const $ = (id) => document.getElementById(id);
+
+    function loadSaved() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = { ...DEFAULT_STATE, ...JSON.parse(raw) };
+        const h = localStorage.getItem(HISTORY_KEY);
+        if (h) historyItems = JSON.parse(h) || [];
+      } catch (e) {}
+    }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function saveHistory(txt) {
+      const c = txt.trim();
+      if (!c) return;
+      historyItems = [{ text: c, ts: Date.now() }, ...historyItems.filter((i) => i.text !== c)].slice(0, 8);
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(historyItems)); } catch (e) {}
+      renderHistory();
+    }
+    function showToast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+    function getDims() { const [w, h] = state.device.split('x').map(Number); return { w: w || 1179, h: h || 2556 }; }
+    function getFont() { return (FONTS.find((f) => f.id === state.fontId) || FONTS[0]).family; }
+    function hexToRgba(hex, a) {
+      const c = hex.replace('#', '');
+      const n = parseInt(c.length === 3 ? c.split('').map((x) => x + x).join('') : c, 16);
+      return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+    }
+    function isLight(hex) {
+      const c = hex.replace('#', '');
+      const n = parseInt(c.length === 3 ? c.split('').map((x) => x + x).join('') : c, 16);
+      return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 155;
+    }
+    function roundRect(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+    function parseNote(raw, smart) {
+      const text = (raw || '').trim();
+      if (!text) return { main: 'Tap Speak or type your note…', timeBadge: '', placeholder: true };
+      if (!smart) return { main: text, timeBadge: '', placeholder: false };
+      let main = text
+        .replace(/^(please\s+)?(remember to|remind me to|don't forget to|note to self[:,\s]*|remember[:,\s]*)\s*/i, '')
+        .replace(/^(提醒我|記得|別忘了)\s*/i, '').trim() || text;
+      let timeBadge = '';
+      const enTime = main.match(/\b((?:today|tomorrow|tonight|this\s+(?:morning|afternoon|evening)|next\s+\w+|on\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day)(?:\s+(?:at|by)\s+(?:noon|midnight|\d{1,2}(?::\d{2})?\s*(?:am|pm)?))?|(?:at|by)\s+(?:noon|midnight|\d{1,2}(?::\d{2})?\s*(?:am|pm)?))\.?$/i);
+      const zhTime = main.match(/(明天|今天|今晚|後天|下週[一二三四五六日天]|週[一二三四五六日天])(早上|上午|中午|下午|晚上)?(\d{1,2}[:點時](\d{2}分?|半)?)?/);
+      if (enTime && enTime.index > 3) {
+        timeBadge = enTime[0].replace(/\.$/, '').trim();
+        main = main.slice(0, enTime.index).replace(/[,:\-\s]+$/, '').trim();
+      } else if (zhTime && main.length > zhTime[0].length + 1) {
+        timeBadge = zhTime[0].trim();
+        main = main.replace(zhTime[0], '').replace(/\s{2,}/g, ' ').trim();
+      }
+      if (/^[a-z]/.test(main)) main = main[0].toUpperCase() + main.slice(1);
+      return { main, timeBadge, placeholder: false };
+    }
+    function wrapLines(ctx, text, maxW) {
+      const out = [];
+      for (const p of text.split('\n')) {
+        if (!p.trim()) { out.push(''); continue; }
+        if (/\s/.test(p)) {
+          let line = '';
+          for (const word of p.split(/\s+/)) {
+            const test = line ? `${line} ${word}` : word;
+            if (ctx.measureText(test).width > maxW && line) {
+              out.push(line);
+              line = word;
+              while (ctx.measureText(line).width > maxW && line.length > 1) {
+                let cut = line.length - 1;
+                while (cut > 1 && ctx.measureText(line.slice(0, cut)).width > maxW) cut--;
+                out.push(line.slice(0, cut));
+                line = line.slice(cut);
+              }
+            } else line = test;
+          }
+          if (line) out.push(line);
+        } else {
+          let line = '';
+          for (const ch of Array.from(p)) {
+            if (ctx.measureText(line + ch).width > maxW && line) { out.push(line); line = ch; }
+            else line += ch;
+          }
+          if (line) out.push(line);
+        }
+      }
+      return out;
+    }
+
+    function renderWallpaper(canvas, { overlays = false } = {}) {
+      const { w, h } = getDims();
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (bgImage) {
+        const sc = Math.max(w / bgImage.width, h / bgImage.height);
+        ctx.drawImage(bgImage, (w - bgImage.width * sc) / 2, (h - bgImage.height * sc) / 2, bgImage.width * sc, bgImage.height * sc);
+        ctx.fillStyle = `rgba(0,0,0,${state.photoDim / 100})`;
+        ctx.fillRect(0, 0, w, h);
+      } else if (state.useGradient) {
+        const g = ctx.createLinearGradient(0, 0, w * 0.4, h);
+        g.addColorStop(0, state.bgColor); g.addColorStop(1, state.bgColor2 || state.bgColor);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        const rad = ctx.createRadialGradient(w * 0.5, h * (state.yPos / 100), w * 0.05, w * 0.5, h * (state.yPos / 100), w * 0.85);
+        rad.addColorStop(0, isLight(state.bgColor) ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.045)');
+        rad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = rad; ctx.fillRect(0, 0, w, h);
+      } else {
+        ctx.fillStyle = state.bgColor; ctx.fillRect(0, 0, w, h);
+      }
+
+      const clockBottom = h * 0.295;
+      const bottomSafeTop = h * 0.845;
+      const safeH = bottomSafeTop - clockBottom;
+      const { main, timeBadge, placeholder } = parseNote(state.note, state.smartCleanup);
+      const fam = getFont();
+      const sf = w / 1179;
+      const padXpx = w * (state.padX / 100);
+      const cPad = state.cardStyle === 'none' ? 0 : w * 0.055;
+      const maxTextW = w - padXpx * 2 - cPad * 2;
+      const headerLabel = state.header === 'DATE'
+        ? new Date().toLocaleDateString(state.speechLang === 'zh-TW' ? 'zh-TW' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase()
+        : state.header;
+
+      let fs = state.fontSize * sf;
+      const minFs = 34 * sf;
+      const lh = state.lineHeight / 100;
+      let lines = [], totalH = 0, hSize = 0, hGap = 0, bSize = 0, bGap = 0;
+
+      while (fs >= minFs) {
+        ctx.font = `${state.fontWeight} ${fs}px ${fam}`;
+        lines = wrapLines(ctx, main, maxTextW);
+        hSize = headerLabel ? Math.max(24 * sf, fs * 0.30) : 0;
+        hGap = headerLabel ? fs * 0.42 : 0;
+        bSize = timeBadge ? Math.max(28 * sf, fs * 0.40) : 0;
+        bGap = timeBadge ? fs * 0.55 : 0;
+        totalH = hSize + hGap + lines.length * fs * lh + (timeBadge ? bGap + bSize * 1.9 : 0) + cPad * 2;
+        if (totalH <= safeH * 0.92) break;
+        fs -= 4 * sf;
+      }
+
+      let top = h * (state.yPos / 100) - totalH / 2;
+      const minTop = clockBottom + h * 0.02;
+      const maxTop = bottomSafeTop - totalH - h * 0.02;
+      const clamped = top < minTop || top > maxTop;
+      top = Math.max(minTop, Math.min(maxTop, top));
+
+      if (overlays) {
+        const st = $('safeZoneStatus');
+        st.textContent = clamped ? 'Auto-shifted safe' : 'Clock-safe';
+        st.className = clamped ? 'status-warn' : 'status-ok';
+      }
+
+      if (state.cardStyle !== 'none') {
+        const light = isLight(state.bgColor);
+        ctx.save();
+        roundRect(ctx, padXpx, top, w - padXpx * 2, totalH, 56 * sf);
+        if (state.cardStyle === 'glass') {
+          ctx.fillStyle = light ? 'rgba(255,255,255,0.58)' : 'rgba(20,22,26,0.56)';
+          ctx.fill();
+          ctx.lineWidth = 2.5 * sf;
+          ctx.strokeStyle = light ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.16)';
+          ctx.stroke();
+        } else if (state.cardStyle === 'solid') {
+          ctx.fillStyle = light ? 'rgba(255,255,255,0.92)' : 'rgba(28,31,38,0.90)';
+          ctx.fill();
+          ctx.lineWidth = 2 * sf;
+          ctx.strokeStyle = hexToRgba(state.accentColor, 0.35);
+          ctx.stroke();
+        } else if (state.cardStyle === 'border') {
+          ctx.lineWidth = 4 * sf;
+          ctx.strokeStyle = hexToRgba(state.textColor, 0.35);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      const ax = state.align === 'left' ? padXpx + cPad : state.align === 'right' ? w - padXpx - cPad : w / 2;
+      ctx.textAlign = state.align; ctx.textBaseline = 'top';
+      let y = top + cPad;
+
+      if (headerLabel) {
+        ctx.font = `700 ${hSize}px ${fam}`;
+        ctx.fillStyle = state.accentColor;
+        ctx.fillText(headerLabel.split('').join('\u200A'), ax, y);
+        y += hSize + hGap;
+      }
+      ctx.save();
+      ctx.font = `${state.fontWeight} ${fs}px ${fam}`;
+      ctx.fillStyle = placeholder ? hexToRgba(state.textColor, 0.45) : state.textColor;
+      if (bgImage && state.cardStyle === 'none') {
+        ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 18 * sf; ctx.shadowOffsetY = 4 * sf;
+      }
+      for (const l of lines) { ctx.fillText(l, ax, y); y += fs * lh; }
+      ctx.restore();
+
+      if (timeBadge) {
+        y += bGap - (fs * (lh - 1)) * 0.4;
+        ctx.save();
+        ctx.font = `600 ${bSize}px ${fam}`;
+        const pillText = '⏰  ' + timeBadge;
+        const pH = bSize * 1.85;
+        const pW = Math.min(maxTextW, ctx.measureText(pillText).width + bSize * 1.8);
+        const pX = state.align === 'left' ? ax : state.align === 'right' ? ax - pW : ax - pW / 2;
+        roundRect(ctx, pX, y, pW, pH, pH / 2);
+        ctx.fillStyle = hexToRgba(state.accentColor, isLight(state.bgColor) ? 0.16 : 0.22);
+        ctx.fill();
+        ctx.lineWidth = 2.5 * sf;
+        ctx.strokeStyle = hexToRgba(state.accentColor, 0.55);
+        ctx.stroke();
+        ctx.fillStyle = state.accentColor;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(pillText, pX + pW / 2, y + pH / 2 + 1);
+        ctx.restore();
+      }
+
+      if (overlays && state.showSafeZones) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(239,68,68,0.16)';
+        ctx.fillRect(0, 0, w, clockBottom);
+        ctx.fillRect(0, bottomSafeTop, w, h - bottomSafeTop);
+        ctx.setLineDash([14 * sf, 10 * sf]); ctx.lineWidth = 3 * sf; ctx.strokeStyle = 'rgba(239,68,68,0.8)';
+        ctx.beginPath(); ctx.moveTo(0, clockBottom); ctx.lineTo(w, clockBottom); ctx.moveTo(0, bottomSafeTop); ctx.lineTo(w, bottomSafeTop); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = `600 ${28 * sf}px -apple-system, sans-serif`;
+        ctx.fillStyle = 'rgba(239,68,68,0.95)'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+        ctx.fillText('NO-TEXT ZONE (Clock / Top Blur)', 36 * sf, clockBottom - 16 * sf);
+        ctx.textBaseline = 'top';
+        ctx.fillText('NO-TEXT ZONE (Buttons / Swipe)', 36 * sf, bottomSafeTop + 16 * sf);
+        ctx.restore();
+      }
+
+      if (overlays && state.showClockOverlay) {
+        const light = isLight(state.bgColor) && !bgImage;
+        const cc = light ? 'rgba(20,20,22,0.86)' : 'rgba(255,255,255,0.92)';
+        const dc = light ? 'rgba(20,20,22,0.72)' : 'rgba(255,255,255,0.82)';
+        roundRect(ctx, (w - w * 0.295) / 2, h * 0.022, w * 0.295, h * 0.036, h * 0.018);
+        ctx.fillStyle = '#050505'; ctx.fill();
+        const now = new Date();
+        ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.fillStyle = dc; ctx.font = `600 ${50 * sf}px -apple-system, sans-serif`;
+        ctx.fillText(now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), w / 2, h * 0.118);
+        ctx.fillStyle = cc; ctx.font = `700 ${260 * sf}px -apple-system, "SF Pro Rounded", sans-serif`;
+        ctx.fillText(`${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`, w / 2, h * 0.145);
+        [w * 0.165, w * 0.835].forEach((bx, i) => {
+          ctx.beginPath(); ctx.arc(bx, h * 0.91, 64 * sf, 0, Math.PI * 2);
+          ctx.fillStyle = light ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.2)'; ctx.fill();
+          ctx.font = `${50 * sf}px -apple-system, sans-serif`; ctx.textBaseline = 'middle';
+          ctx.fillText(i === 0 ? '🔦' : '📷', bx, h * 0.91 + 3 * sf);
+        });
+        roundRect(ctx, w * 0.32, h * 0.976, w * 0.36, 14 * sf, 7 * sf);
+        ctx.fillStyle = cc; ctx.fill(); ctx.restore();
+      }
+    }
+
+    function updatePreview() {
+      renderWallpaper($('previewCanvas'), { overlays: true });
+      const { w, h } = getDims();
+      $('resolutionReadout').textContent = `${w} × ${h} px`;
+      saveState();
+    }
+    let currentExportUrl = null;
+    let currentExportFile = null;
+    function cleanBlob() {
+      return new Promise((res) => {
+        const c = document.createElement('canvas');
+        renderWallpaper(c, { overlays: false });
+        c.toBlob((blob) => res({ blob, dataUrl: blob ? null : c.toDataURL('image/png') }), 'image/png', 1.0);
+      });
+    }
+    function setExportModalImage(blob, dataUrl, name) {
+      if (currentExportUrl) { URL.revokeObjectURL(currentExportUrl); currentExportUrl = null; }
+      const url = blob ? URL.createObjectURL(blob) : dataUrl;
+      if (blob) currentExportUrl = url;
+      currentExportFile = blob ? new File([blob], name, { type: 'image/png' }) : null;
+      $('exportImage').src = url;
+      $('downloadLink').href = url;
+      $('downloadLink').download = name;
+      $('openImageLink').href = url;
+      const canNativeShare = !!(currentExportFile && navigator.canShare && navigator.canShare({ files: [currentExportFile] }));
+      $('modalShareBtn').classList.toggle('hidden', !canNativeShare);
+    }
+    function triggerModalShare() {
+      if (!currentExportFile || !navigator.share) {
+        showToast('Press & hold the image above → Add to Photos');
+        return;
+      }
+      navigator.share({ files: [currentExportFile], title: 'LockNote Wallpaper' })
+        .then(() => showToast('Done!'))
+        .catch((err) => {
+          if (err && err.name !== 'AbortError') showToast('Press & hold the image → Add to Photos');
+        });
+    }
+    async function exportWallpaper() {
+      saveHistory(state.note);
+      const { blob, dataUrl } = await cleanBlob();
+      const name = `locknote-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.png`;
+      setExportModalImage(blob, dataUrl, name);
+      $('exportModal').classList.remove('hidden');
+    }
+
+    function renderSwatches() {
+      const el = $('themeSwatches'); el.innerHTML = '';
+      for (const th of THEMES) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.title = th.name; b.textContent = 'Aa';
+        b.className = 'swatch' + (state.themeId === th.id && !bgImage ? ' active' : '');
+        b.style.background = `linear-gradient(145deg, ${th.bg}, ${th.bg2})`;
+        b.style.color = th.text;
+        b.onclick = () => {
+          bgImage = null; $('removeBgPhotoBtn').classList.add('hidden'); $('photoDimRow').classList.add('hidden');
+          Object.assign(state, { themeId: th.id, bgColor: th.bg, bgColor2: th.bg2, textColor: th.text, accentColor: th.accent, useGradient: true });
+          syncInputs(); renderSwatches(); updatePreview();
+        };
+        el.appendChild(b);
+      }
+    }
+    function renderFonts() {
+      const el = $('fontGrid'); el.innerHTML = '';
+      for (const f of FONTS) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'font-card' + (state.fontId === f.id ? ' active' : '');
+        b.innerHTML = `<div style="font-family:${f.family};font-size:16px;font-weight:700;margin-bottom:2px">Aa 你好</div><div style="font-size:12px;color:var(--muted)">${f.name}</div>`;
+        b.onclick = () => { state.fontId = f.id; renderFonts(); updatePreview(); };
+        el.appendChild(b);
+      }
+    }
+    function renderHistory() {
+      const sec = $('historySection'), list = $('historyList');
+      if (!historyItems.length) { sec.classList.add('hidden'); return; }
+      sec.classList.remove('hidden'); list.innerHTML = '';
+      historyItems.forEach((item, idx) => {
+        const row = document.createElement('div'); row.className = 'history-item';
+        const l = document.createElement('button'); l.type = 'button'; l.className = 'load'; l.textContent = item.text;
+        l.onclick = () => { state.note = item.text; $('noteInput').value = item.text; updatePreview(); showToast('Loaded'); };
+        const d = document.createElement('button'); d.type = 'button'; d.className = 'del'; d.textContent = '×';
+        d.onclick = () => { historyItems.splice(idx, 1); try { localStorage.setItem(HISTORY_KEY, JSON.stringify(historyItems)); } catch (e) {} renderHistory(); };
+        row.append(l, d); list.appendChild(row);
+      });
+    }
+    function syncInputs() {
+      $('noteInput').value = state.note;
+      $('smartCleanup').checked = state.smartCleanup;
+      $('speechLang').value = state.speechLang;
+      $('showClockOverlay').checked = state.showClockOverlay;
+      $('showSafeZones').checked = state.showSafeZones;
+      $('bgColorPicker').value = state.bgColor;
+      $('textColorPicker').value = state.textColor;
+      $('accentColorPicker').value = state.accentColor;
+      $('cardStyle').value = state.cardStyle;
+      $('photoDim').value = state.photoDim; $('photoDimVal').textContent = `${state.photoDim}%`;
+      $('fontSize').value = state.fontSize; $('fontSizeVal').textContent = `${state.fontSize} px`;
+      $('fontWeight').value = state.fontWeight;
+      $('lineHeight').value = state.lineHeight; $('lineHeightVal').textContent = `${(state.lineHeight / 100).toFixed(2)}×`;
+      $('devicePreset').value = state.device;
+      $('yPos').value = state.yPos; $('yPosVal').textContent = `${state.yPos}%`;
+      $('padX').value = state.padX; $('padXVal').textContent = `${state.padX}%`;
+      document.querySelectorAll('.header-chip').forEach((b) => b.classList.toggle('active', b.dataset.header === state.header));
+      document.querySelectorAll('.align-btn').forEach((b) => b.classList.toggle('active', b.dataset.align === state.align));
+    }
+    function setupSpeech() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const micBtn = $('micBtn'), status = $('speechStatus');
+      if (!SR) {
+        status.textContent = 'Use keyboard mic to dictate';
+        micBtn.onclick = () => { $('noteInput').focus(); showToast('Tap the mic icon on your keyboard'); };
+        return;
+      }
+      micBtn.onclick = () => {
+        if (isListening && recognition) { recognition.stop(); return; }
+        recognition = new SR();
+        recognition.lang = state.speechLang; recognition.interimResults = true; recognition.continuous = false;
+        let finalText = '';
+        recognition.onstart = () => {
+          isListening = true; micBtn.classList.add('listening'); $('micLabel').textContent = 'Stop';
+          $('micPulse').classList.remove('hidden'); status.textContent = 'Listening…';
+        };
+        recognition.onresult = (e) => {
+          let interim = '';
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
+            else interim += e.results[i][0].transcript;
+          }
+          const combined = (finalText + interim).trim();
+          if (combined) { state.note = combined; $('noteInput').value = combined; updatePreview(); }
+        };
+        recognition.onerror = (e) => { status.textContent = e.error === 'not-allowed' ? 'Mic blocked — use keyboard mic' : `Error: ${e.error}`; };
+        recognition.onend = () => {
+          isListening = false; micBtn.classList.remove('listening'); $('micLabel').textContent = 'Speak';
+          $('micPulse').classList.add('hidden');
+          if (finalText.trim()) { status.textContent = 'Captured!'; setTimeout(() => { if (!isListening) status.textContent = ''; }, 1800); }
+        };
+        try { recognition.start(); } catch (err) { showToast('Use your keyboard mic to dictate'); }
+      };
+    }
+    function bindEvents() {
+      $('noteInput').oninput = (e) => { state.note = e.target.value; updatePreview(); };
+      $('smartCleanup').onchange = (e) => { state.smartCleanup = e.target.checked; updatePreview(); };
+      $('speechLang').onchange = (e) => { state.speechLang = e.target.value; updatePreview(); };
+      $('showClockOverlay').onchange = (e) => { state.showClockOverlay = e.target.checked; updatePreview(); };
+      $('showSafeZones').onchange = (e) => { state.showSafeZones = e.target.checked; updatePreview(); };
+      $('clearNoteBtn').onclick = () => { state.note = ''; $('noteInput').value = ''; $('noteInput').focus(); updatePreview(); };
+      document.querySelectorAll('.header-chip').forEach((b) => b.onclick = () => { state.header = b.dataset.header; syncInputs(); updatePreview(); });
+      document.querySelectorAll('.sample-btn').forEach((b) => b.onclick = () => { state.note = b.dataset.sample; $('noteInput').value = state.note; updatePreview(); });
+      document.querySelectorAll('.tab-btn').forEach((b) => b.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach((x) => x.classList.toggle('active', x === b));
+        ['style', 'type', 'screen'].forEach((id) => $('tab-' + id).classList.toggle('hidden', id !== b.dataset.tab));
+      });
+      $('bgColorPicker').oninput = (e) => { state.bgColor = e.target.value; state.bgColor2 = e.target.value; state.useGradient = false; state.themeId = 'custom'; renderSwatches(); updatePreview(); };
+      $('textColorPicker').oninput = (e) => { state.textColor = e.target.value; updatePreview(); };
+      $('accentColorPicker').oninput = (e) => { state.accentColor = e.target.value; updatePreview(); };
+      $('cardStyle').onchange = (e) => { state.cardStyle = e.target.value; updatePreview(); };
+      $('bgPhotoInput').onchange = (e) => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            bgImage = img; $('removeBgPhotoBtn').classList.remove('hidden'); $('photoDimRow').classList.remove('hidden');
+            if (state.cardStyle === 'none') { state.cardStyle = 'glass'; $('cardStyle').value = 'glass'; }
+            renderSwatches(); updatePreview();
+          };
+          img.src = ev.target.result;
+        };
+        r.readAsDataURL(f);
+      };
+      $('removeBgPhotoBtn').onclick = () => { bgImage = null; $('bgPhotoInput').value = ''; $('removeBgPhotoBtn').classList.add('hidden'); $('photoDimRow').classList.add('hidden'); renderSwatches(); updatePreview(); };
+      $('photoDim').oninput = (e) => { state.photoDim = +e.target.value; $('photoDimVal').textContent = `${state.photoDim}%`; updatePreview(); };
+      $('fontSize').oninput = (e) => { state.fontSize = +e.target.value; $('fontSizeVal').textContent = `${state.fontSize} px`; updatePreview(); };
+      $('lineHeight').oninput = (e) => { state.lineHeight = +e.target.value; $('lineHeightVal').textContent = `${(state.lineHeight / 100).toFixed(2)}×`; updatePreview(); };
+      $('fontWeight').onchange = (e) => { state.fontWeight = e.target.value; updatePreview(); };
+      document.querySelectorAll('.align-btn').forEach((b) => b.onclick = () => { state.align = b.dataset.align; syncInputs(); updatePreview(); });
+      $('devicePreset').onchange = (e) => { state.device = e.target.value; updatePreview(); };
+      $('yPos').oninput = (e) => { state.yPos = +e.target.value; $('yPosVal').textContent = `${state.yPos}%`; updatePreview(); };
+      document.querySelectorAll('.ypos-btn').forEach((b) => b.onclick = () => { state.yPos = +b.dataset.ypos; syncInputs(); updatePreview(); });
+      $('padX').oninput = (e) => { state.padX = +e.target.value; $('padXVal').textContent = `${state.padX}%`; updatePreview(); };
+      $('saveBtnDesktop').onclick = exportWallpaper;
+      $('saveBtnMobile').onclick = exportWallpaper;
+      $('shareBtnDesktop').onclick = exportWallpaper;
+      $('shareBtnMobile').onclick = exportWallpaper;
+      $('modalShareBtn').onclick = triggerModalShare;
+      $('closeExportModal').onclick = () => $('exportModal').classList.add('hidden');
+      $('exportModal').onclick = (e) => { if (e.target === $('exportModal')) $('exportModal').classList.add('hidden'); };
+      $('openShortcutBtn').onclick = () => $('shortcutModal').classList.remove('hidden');
+      $('closeShortcutModal').onclick = () => $('shortcutModal').classList.add('hidden');
+      $('shortcutModal').onclick = (e) => { if (e.target === $('shortcutModal')) $('shortcutModal').classList.add('hidden'); };
+      $('clearHistoryBtn').onclick = () => { historyItems = []; try { localStorage.removeItem(HISTORY_KEY); } catch (e) {} renderHistory(); };
+    }
+
+    loadSaved(); syncInputs(); renderSwatches(); renderFonts(); renderHistory(); bindEvents(); setupSpeech(); updatePreview();
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
